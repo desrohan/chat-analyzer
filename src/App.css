@@ -1,0 +1,173 @@
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #0b0b0f;
+  color: #f2f2f5;
+  font-family: 'Outfit Variable', system-ui, sans-serif;
+  font-feature-settings: 'ss01';
+  overflow-x: hidden;
+}
+
+/* ---- texture: fixed grain, 3% opacity, never on scrolling containers ---- */
+.grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---- surfaces (per DESIGN.md) ---- */
+.surface {
+  position: relative;
+  background: #121218;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 1px 2px rgba(5, 5, 10, 0.5);
+}
+.surface-raised {
+  background: #17171f;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.interactive {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.interactive:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #16161d;
+}
+.interactive:active {
+  transform: scale(0.99);
+}
+
+/* ---- accent ---- */
+.accent-text { color: #8b7cf5; }
+.accent-bg { background: #8b7cf5; }
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.625rem 1.125rem;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn:active { transform: scale(0.98); }
+.btn:focus-visible {
+  outline: 2px solid #8b7cf5;
+  outline-offset: 2px;
+}
+.btn-primary {
+  background: #8b7cf5;
+  color: #ffffff;
+}
+.btn-primary:hover { filter: brightness(1.12); }
+.btn-secondary {
+  background: #17171f;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #d4d4dc;
+}
+.btn-secondary:hover {
+  background: #1c1c25;
+  color: #f2f2f5;
+}
+
+/* ---- dropzone ---- */
+.dropzone-active {
+  border-color: rgba(139, 124, 245, 0.7) !important;
+  background: rgba(139, 124, 245, 0.07) !important;
+}
+
+/* ---- heatmap cells ---- */
+.heat-cell {
+  border-radius: 2px;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.heat-cell:hover {
+  transform: scale(1.3);
+}
+
+/* ---- word cloud ---- */
+.cloud-word {
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: default;
+}
+.cloud-word:hover {
+  transform: translateY(-2px);
+  opacity: 1 !important;
+}
+
+/* ---- sidebar nav ---- */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #63636e;
+  transition:
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nav-link:hover {
+  color: #f2f2f5;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ---- scrollbars (thin, zinc) ---- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  border: 2px solid #0b0b0f;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+
+/* ---- recharts polish ---- */
+.recharts-cartesian-axis-tick text {
+  fill: #63636e;
+  font-size: 11px;
+  font-family: 'Outfit Variable', system-ui, sans-serif;
+}
+.recharts-tooltip-cursor {
+  fill: rgba(255, 255, 255, 0.04);
+}
+
+/* ---- numbers ---- */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* ---- section reveal (state motion only) ---- */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise-in {
+  animation: rise-in 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise-in, .heat-cell, .cloud-word, .interactive, .btn, .nav-link {
+    animation: none !important;
+    transition: none !important;
+  }
+}

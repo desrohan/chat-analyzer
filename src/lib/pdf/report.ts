@@ -1,0 +1,714 @@
+import { jsPDF } from 'jspdf'
+import type { Analysis } from '@/lib/metrics'
+import { fmtDuration } from '@/lib/metrics'
+import type { RelationshipInsights } from '@/lib/insights'
+import { PERSON_COLORS } from '@/components/dashboard/cards'
+
+/**
+ * White-background A4 PDF report generator.
+ * Every chart is drawn natively (vector), every chart ships with a
+ * "how to read this" explainer, and a pagination manager guarantees
+ * content flows across pages instead of being clipped.
+ */
+
+const INK = '#1c1c22'
+const BODY = '#3f3f48'
+const MUTED = '#8a8a94'
+const FAINT = '#c9c9d1'
+const SUNKEN = '#f5f5f8'
+const ACCENT = '#6d5fd3'
+const GOOD = '#2f9e6e'
+const BAD = '#d95555'
+const WARN = '#b98a2e'
+
+const PAGE_W = 210
+const PAGE_H = 297
+const MARGIN = 18
+const CONTENT_W = PAGE_W - MARGIN * 2
+
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '')
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16),
+  ]
+}
+
+/**
+ * jsPDF's helvetica uses WinAnsi encoding: printable ASCII + latin-1.
+ * Emoji, CJK, Arabic and unusual glyphs both render wrong AND break
+ * jsPDF's width measurement, causing text to overflow the page.
+ * Strip anything outside the renderable range so layout never breaks.
+ */
+export function sanitize(text: string): string {
+  return text
+    .normalize('NFC')
+    .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
+}
+
+class Report {
+  doc: jsPDF
+  y = MARGIN
+  page = 1
+
+  constructor() {
+    this.doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  }
+
+  space(h: number) {
+    if (this.y + h > PAGE_H - MARGIN - 8) {
+      this.footer()
+      this.doc.addPage()
+      this.page++
+      this.y = MARGIN
+    }
+  }
+
+  footer() {
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(8)
+    this.doc.setTextColor(...hexToRgb(MUTED))
+    this.doc.text('Generated locally by Chat Analyzer. Your data never left your device.', MARGIN, PAGE_H - 9)
+    this.doc.text(`Page ${this.page}`, PAGE_W - MARGIN, PAGE_H - 9, { align: 'right' })
+    this.doc.setDrawColor(...hexToRgb(FAINT))
+    this.doc.setLineWidth(0.2)
+    this.doc.line(MARGIN, PAGE_H - 12, PAGE_W - MARGIN, PAGE_H - 12)
+  }
+
+  /** Truncate text to a width in mm, appending an ellipsis when cut. */
+  fit(text: string, widthMm: number): string {
+    const clean = sanitize(text)
+    if (this.doc.getTextWidth(clean) <= widthMm) return clean
+    let t = clean
+    while (t.length > 1 && this.doc.getTextWidth(t + '…') > widthMm) {
+      t = t.slice(0, -1)
+    }
+    return t.trimEnd() + '…'
+  }
+
+  h1(text: string) {
+    this.space(16)
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.setFontSize(17)
+    this.doc.setTextColor(...hexToRgb(INK))
+    this.doc.text(this.fit(text, CONTENT_W), MARGIN, this.y + 6)
+    this.y += 11
+  }
+
+  explainer(text: string) {
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(9)
+    this.doc.setTextColor(...hexToRgb(MUTED))
+    const lines = this.doc.splitTextToSize(sanitize(text), CONTENT_W) as string[]
+    this.space(lines.length * 4 + 3)
+    this.doc.text(lines, MARGIN, this.y + 3)
+    this.y += lines.length * 4 + 3
+  }
+
+  body(text: string, opts?: { size?: number; color?: string; bold?: boolean; width?: number; x?: number }) {
+    const size = opts?.size ?? 9.5
+    const w = opts?.width ?? CONTENT_W
+    const x = opts?.x ?? MARGIN
+    this.doc.setFont('helvetica', opts?.bold ? 'bold' : 'normal')
+    this.doc.setFontSize(size)
+    this.doc.setTextColor(...hexToRgb(opts?.color ?? BODY))
+    const lines = this.doc.splitTextToSize(sanitize(text), w) as string[]
+    this.space(lines.length * (size * 0.42) + 2)
+    this.doc.text(lines, x, this.y + 3)
+    this.y += lines.length * (size * 0.42) + 2
+  }
+
+  statRow(items: { label: string; value: string; color?: string }[], cols = 4) {
+    const cellW = CONTENT_W / cols
+    const rows = Math.ceil(items.length / cols)
+    this.space(rows * 17 + 2)
+    items.forEach((it, i) => {
+      const col = i % cols
+      const row = Math.floor(i / cols)
+      const x = MARGIN + col * cellW
+      const y = this.y + row * 17
+      this.doc.setFont('helvetica', 'normal')
+      this.doc.setFontSize(7.5)
+      this.doc.setTextColor(...hexToRgb(MUTED))
+      this.doc.text(this.fit(it.label.toUpperCase(), cellW - 4), x, y + 3)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.setFontSize(13)
+      this.doc.setTextColor(...hexToRgb(it.color ?? INK))
+      this.doc.text(this.fit(it.value, cellW - 4), x, y + 10)
+    })
+    this.y += rows * 17 + 4
+  }
+
+  bars(data: { label: string; value: number; color: string }[], opts?: { suffix?: string }) {
+    const rowH = 8
+    this.space(data.length * rowH + 4)
+    const max = Math.max(...data.map((d) => d.value), 1)
+    const labelW = 42
+    const barMaxW = CONTENT_W - labelW - 24
+    data.forEach((d, i) => {
+      const y = this.y + i * rowH
+      this.doc.setFont('helvetica', 'normal')
+      this.doc.setFontSize(8.5)
+      this.doc.setTextColor(...hexToRgb(BODY))
+      this.doc.text(this.fit(d.label, labelW - 2), MARGIN, y + 4)
+      this.doc.setFillColor(...hexToRgb(d.color))
+      this.doc.roundedRect(MARGIN + labelW, y, Math.max(1.5, (d.value / max) * barMaxW), 5, 1.2, 1.2, 'F')
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.setTextColor(...hexToRgb(INK))
+      this.doc.text(
+        this.fit(`${d.value.toLocaleString('en-US')}${opts?.suffix ?? ''}`, 20),
+        MARGIN + labelW + Math.max(1.5, (d.value / max) * barMaxW) + 3,
+        y + 4,
+      )
+    })
+    this.y += data.length * rowH + 4
+  }
+
+  /** Score bar used for compatibility subscores: track + fill + number. */
+  scoreBar(label: string, score: number, color: string) {
+    const rowH = 9
+    this.space(rowH)
+    const labelW = 46
+    const barMaxW = CONTENT_W - labelW - 16
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(8.5)
+    this.doc.setTextColor(...hexToRgb(BODY))
+    this.doc.text(this.fit(label, labelW - 2), MARGIN, this.y + 4)
+    this.doc.setFillColor(...hexToRgb('#ececf1'))
+    this.doc.roundedRect(MARGIN + labelW, this.y, barMaxW, 4.5, 1.2, 1.2, 'F')
+    this.doc.setFillColor(...hexToRgb(color))
+    this.doc.roundedRect(MARGIN + labelW, this.y, Math.max(1.5, (score / 100) * barMaxW), 4.5, 1.2, 1.2, 'F')
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.setTextColor(...hexToRgb(INK))
+    this.doc.text(String(Math.round(score)), MARGIN + labelW + barMaxW + 3, this.y + 4)
+    this.y += rowH
+  }
+
+  lines(
+    labels: string[],
+    series: { name: string; color: string; values: number[] }[],
+    opts?: { h?: number; ySuffix?: string; yMax?: number },
+  ) {
+    const h = opts?.h ?? 55
+    this.space(h + 18)
+    const x0 = MARGIN + 10
+    const x1 = PAGE_W - MARGIN - 4
+    const y0 = this.y + 4
+    const y1 = y0 + h
+
+    const allVals = series.flatMap((s) => s.values)
+    const yMax = opts?.yMax ?? Math.max(...allVals, 1)
+    const yMin = Math.min(...allVals, 0)
+
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(7)
+    for (let g = 0; g <= 4; g++) {
+      const gy = y1 - ((y1 - y0) * g) / 4
+      const gv = yMin + ((yMax - yMin) * g) / 4
+      this.doc.setDrawColor(...hexToRgb(FAINT))
+      this.doc.setLineWidth(0.15)
+      this.doc.line(x0, gy, x1, gy)
+      this.doc.setTextColor(...hexToRgb(MUTED))
+      this.doc.text(`${Math.round(gv)}${opts?.ySuffix ?? ''}`, MARGIN, gy + 1)
+    }
+    const step = Math.max(1, Math.ceil(labels.length / 8))
+    this.doc.setTextColor(...hexToRgb(MUTED))
+    labels.forEach((l, i) => {
+      if (i % step !== 0) return
+      const x = x0 + ((x1 - x0) * i) / Math.max(1, labels.length - 1)
+      this.doc.text(l, x, y1 + 5, { align: 'center' })
+    })
+
+    for (const s of series) {
+      this.doc.setDrawColor(...hexToRgb(s.color))
+      this.doc.setLineWidth(0.7)
+      let started = false
+      let prevX = 0
+      let prevY = 0
+      s.values.forEach((v, i) => {
+        const x = x0 + ((x1 - x0) * i) / Math.max(1, s.values.length - 1)
+        const y = y1 - ((y1 - y0) * (v - yMin)) / Math.max(1, yMax - yMin)
+        if (started) this.doc.line(prevX, prevY, x, y)
+        started = true
+        prevX = x
+        prevY = y
+      })
+    }
+
+    this.legend(series.map((s) => ({ name: s.name, color: s.color })), x0, y1 + 11)
+    this.y += h + 18
+  }
+
+  /** Filled closed polygon via jsPDF's relative-lines path API. */
+  private fillPolygon(pts: [number, number][], color: string) {
+    if (pts.length < 3) return
+    const segments: [number, number][] = []
+    for (let i = 1; i < pts.length; i++) {
+      segments.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]])
+    }
+    const [r, g, b] = hexToRgb(color)
+    this.doc.setFillColor(r, g, b)
+    this.doc.setDrawColor(r, g, b)
+    this.doc.lines(segments, pts[0][0], pts[0][1], [1, 1], 'F', true)
+  }
+
+  stackedArea(
+    labels: string[],
+    series: { name: string; color: string; values: number[] }[],
+    opts?: { h?: number },
+  ) {
+    const h = opts?.h ?? 60
+    this.space(h + 18)
+    const x0 = MARGIN + 10
+    const x1 = PAGE_W - MARGIN - 4
+    const y0 = this.y + 4
+    const y1 = y0 + h
+    const n = labels.length
+    const totals = Array.from({ length: n }, (_, i) =>
+      series.reduce((acc, s) => acc + (s.values[i] ?? 0), 0),
+    )
+    const yMax = Math.max(...totals, 1)
+
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(7)
+    for (let g = 0; g <= 4; g++) {
+      const gy = y1 - ((y1 - y0) * g) / 4
+      this.doc.setDrawColor(...hexToRgb(FAINT))
+      this.doc.setLineWidth(0.15)
+      this.doc.line(x0, gy, x1, gy)
+      this.doc.setTextColor(...hexToRgb(MUTED))
+      this.doc.text(`${Math.round((yMax * g) / 4)}`, MARGIN, gy + 1)
+    }
+    const step = Math.max(1, Math.ceil(n / 8))
+    labels.forEach((l, i) => {
+      if (i % step !== 0) return
+      const x = x0 + ((x1 - x0) * i) / Math.max(1, n - 1)
+      this.doc.text(l, x, y1 + 5, { align: 'center' })
+    })
+
+    let base = new Array<number>(n).fill(0)
+    for (const s of series) {
+      const top = base.map((b, i) => b + (s.values[i] ?? 0))
+      const pts: [number, number][] = []
+      for (let i = 0; i < n; i++) {
+        pts.push([x0 + ((x1 - x0) * i) / Math.max(1, n - 1), y1 - ((y1 - y0) * top[i]) / yMax])
+      }
+      for (let i = n - 1; i >= 0; i--) {
+        pts.push([x0 + ((x1 - x0) * i) / Math.max(1, n - 1), y1 - ((y1 - y0) * base[i]) / yMax])
+      }
+      this.fillPolygon(pts, s.color)
+      base = top
+    }
+
+    this.legend(series.map((s) => ({ name: s.name, color: s.color })), x0, y1 + 11)
+    this.y += h + 18
+  }
+
+  private legend(items: { name: string; color: string }[], x0: number, ly: number) {
+    let lx = x0
+    this.doc.setFontSize(8)
+    for (const s of items) {
+      const label = this.fit(s.name, 40)
+      this.doc.setFillColor(...hexToRgb(s.color))
+      this.doc.circle(lx + 1, ly - 1, 1.2, 'F')
+      this.doc.setTextColor(...hexToRgb(BODY))
+      this.doc.text(label, lx + 4, ly)
+      lx += 4 + this.doc.getTextWidth(label) + 8
+    }
+  }
+
+  heatmap(grid: number[][], max: number) {
+    const cellW = (CONTENT_W - 12) / 24
+    const cellH = 5
+    const h = 7 * (cellH + 0.8) + 12
+    this.space(h)
+    const x0 = MARGIN + 10
+    const y0 = this.y + 6
+    const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(6)
+    this.doc.setTextColor(...hexToRgb(MUTED))
+    for (let hour = 0; hour < 24; hour += 3) {
+      this.doc.text(String(hour), x0 + hour * (cellW + 0.8), y0 - 2)
+    }
+    for (let d = 0; d < 7; d++) {
+      this.doc.text(DOW[d], MARGIN, y0 + d * (cellH + 0.8) + cellH - 1)
+      for (let hour = 0; hour < 24; hour++) {
+        const v = grid[d][hour]
+        const alpha = v === 0 ? 0.06 : 0.1 + (v / max) * 0.9
+        const [r, g, b] = hexToRgb(ACCENT)
+        this.doc.setFillColor(
+          Math.round(255 - (255 - r) * alpha),
+          Math.round(255 - (255 - g) * alpha),
+          Math.round(255 - (255 - b) * alpha),
+        )
+        this.doc.rect(x0 + hour * (cellW + 0.8), y0 + d * (cellH + 0.8), cellW, cellH, 'F')
+      }
+    }
+    this.y += h
+  }
+
+  table(rows: [string, string][]) {
+    this.doc.setFontSize(9)
+    const keyW = CONTENT_W * 0.45
+    for (const [k, v] of rows) {
+      this.space(8)
+      this.doc.setFont('helvetica', 'normal')
+      this.doc.setTextColor(...hexToRgb(MUTED))
+      this.doc.text(this.fit(k, keyW), MARGIN, this.y + 3)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.setTextColor(...hexToRgb(INK))
+      this.doc.text(this.fit(v, CONTENT_W - keyW - 4), PAGE_W - MARGIN, this.y + 3, { align: 'right' })
+      this.doc.setDrawColor(...hexToRgb(FAINT))
+      this.doc.setLineWidth(0.15)
+      this.doc.line(MARGIN, this.y + 5.5, PAGE_W - MARGIN, this.y + 5.5)
+      this.y += 8
+    }
+    this.y += 2
+  }
+
+  save(filename: string) {
+    this.footer()
+    this.doc.save(filename)
+  }
+}
+
+/* ------------------------------------------------------------------ */
+
+export function generatePdfReport(opts: {
+  a: Analysis
+  insights: RelationshipInsights
+  conversationTitle: string
+  platform: string
+  rangeLabel: string
+}) {
+  const { a, insights, conversationTitle, platform, rangeLabel } = opts
+  const r = new Report()
+  const people = a.people.map((p) => p.name)
+  const pColor = (name: string) => PERSON_COLORS[people.indexOf(name) % PERSON_COLORS.length]
+
+  /* ----- cover ----- */
+  r.doc.setFillColor(...hexToRgb(SUNKEN))
+  r.doc.rect(0, 0, PAGE_W, 62, 'F')
+  r.doc.setFont('helvetica', 'bold')
+  r.doc.setFontSize(10)
+  r.doc.setTextColor(...hexToRgb(ACCENT))
+  r.doc.text('CHAT ANALYZER REPORT', MARGIN, 20)
+  r.doc.setFontSize(22)
+  r.doc.setTextColor(...hexToRgb(INK))
+  r.doc.text(r.fit(conversationTitle, CONTENT_W), MARGIN, 34)
+  r.doc.setFont('helvetica', 'normal')
+  r.doc.setFontSize(9.5)
+  r.doc.setTextColor(...hexToRgb(MUTED))
+  const platformName = platform === 'whatsapp' ? 'WhatsApp' : 'Instagram'
+  r.doc.text(
+    sanitize(`${platformName} · ${rangeLabel} · Generated ${new Date().toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })}`),
+    MARGIN,
+    44,
+  )
+  r.y = 72
+
+  r.body(
+    'This report summarizes your conversation in plain language. Every chart comes with a short "how to read this" note. Everything was computed on your own device; no messages were uploaded anywhere.',
+    { size: 9.5 },
+  )
+  r.y += 2
+
+  r.statRow([
+    { label: 'Total messages', value: a.totalMessages.toLocaleString('en-US') },
+    { label: 'Days covered', value: a.totalDays.toLocaleString('en-US') },
+    { label: 'Messages per day', value: String(a.messagesPerDay) },
+    {
+      label: 'Momentum',
+      value: a.momentum?.label ?? '—',
+      color: a.momentum?.label === 'Growing' ? GOOD : a.momentum?.label === 'Fading' ? BAD : ACCENT,
+    },
+  ])
+  if (a.firstMessage) {
+    r.body(
+      sanitize(
+        `The first message in this range was sent by ${a.firstMessage.sender} on ${new Date(
+          a.firstMessage.timestamp,
+        ).toLocaleDateString()}: “${(a.firstMessage.text ?? 'media message').slice(0, 140)}”`,
+      ),
+      { color: MUTED },
+    )
+  }
+  r.y += 4
+
+  /* ----- compatibility & conclusion ----- */
+  if (insights.score != null) {
+    r.h1('Compatibility and conclusion')
+    r.explainer(
+      'The compatibility score blends seven balances, each shown below with its weight. It is not a judgment of the relationship, only of how evenly the effort, attention and warmth in this chat are shared.',
+    )
+    r.statRow(
+      [
+        { label: 'Compatibility', value: `${insights.score}%`, color: ACCENT },
+        { label: 'Verdict', value: insights.verdict, color: INK },
+      ],
+      2,
+    )
+    r.body(insights.verdictLine, { bold: true, color: INK })
+    r.y += 2
+    for (const s of insights.subscores) {
+      r.scoreBar(`${s.label} (${Math.round(s.weight * 100)}%)`, s.score, ACCENT)
+    }
+    r.y += 3
+    r.body('What the data says:', { bold: true, color: INK })
+    for (const para of insights.narrative) {
+      r.body(para)
+      r.y += 1.5
+    }
+    r.y += 4
+  }
+
+  /* ----- ratios ----- */
+  r.h1('Who talks more')
+  r.explainer(
+    'Each bar is one person’s total message count. Longer bar, more messages. A balanced conversation sits near 50/50; a long gap means one person carries most of the talking.',
+  )
+  r.bars(
+    a.people.map((p) => ({
+      label: `${p.name} (${Math.round((p.messages / Math.max(1, a.totalMessages)) * 100)}%)`,
+      value: p.messages,
+      color: pColor(p.name),
+    })),
+  )
+  r.table(
+    a.people.map((p) => [
+      p.name,
+      `${p.words.toLocaleString('en-US')} words · ${p.avgWordsPerMsg.toFixed(1)} words/msg · ${(
+        p.media + p.voice
+      ).toLocaleString('en-US')} media · ${p.links} links`,
+    ]),
+  )
+  r.y += 4
+
+  /* ----- activity trend ----- */
+  r.h1('Message volume over time')
+  r.explainer(
+    'Daily message counts, stacked per person. Peaks are your busiest days; flat valleys are quiet periods. Look for whether the overall level rises, falls, or stays steady over the months.',
+  )
+  {
+    const maxPts = 120
+    const stride = Math.max(1, Math.ceil(a.daily.length / maxPts))
+    const daily = a.daily.filter((_, i) => i % stride === 0)
+    r.stackedArea(
+      daily.map((d) => d.day.slice(2)),
+      people.map((n) => ({
+        name: n,
+        color: pColor(n),
+        values: daily.map((d) => (d[n] as number) ?? 0),
+      })),
+      { h: 58 },
+    )
+  }
+  r.y += 4
+
+  /* ----- heatmap ----- */
+  r.h1('When you talk')
+  r.explainer(
+    'Each cell is one hour of one weekday, colored by how many messages were sent in that slot across the whole range. Dark purple means a busy slot. Look for your shared rhythm: lunch breaks, late nights, weekend mornings.',
+  )
+  r.heatmap(a.heatmap, a.heatmapMax)
+  r.y += 4
+
+  /* ----- engagement ----- */
+  r.h1('Reply speed and effort')
+  r.explainer(
+    'Median reply time measures how long each person typically takes to respond after the other speaks. Initiations count who sends the first message after a long silence. Double texts are follow-up messages sent before getting a reply. None of these are good or bad on their own; the interesting part is whether they are balanced.',
+  )
+  r.statRow(
+    [
+      ...a.people.map((p) => ({
+        label: `${p.name} replies in`,
+        value: fmtDuration(p.medianReplyMs),
+        color: pColor(p.name),
+      })),
+      ...a.people.map((p) => ({
+        label: `${p.name} initiations`,
+        value: p.initiations.toLocaleString('en-US'),
+        color: pColor(p.name),
+      })),
+    ],
+    Math.min(4, Math.max(2, a.people.length)),
+  )
+  if (a.matchScore != null) {
+    r.body(
+      `Engagement match score: ${a.matchScore}%. This averages three balances (reply speed, initiations, double texts). 100% would mean you two mirror each other perfectly.`,
+      { bold: true, color: INK },
+    )
+  }
+  {
+    const months = a.replyTrend.map((t) => t.month)
+    if (months.length > 1) {
+      r.body('Reply time trend, median minutes per month. A rising line means that person has been getting slower to reply.', { color: MUTED })
+      r.lines(
+        months,
+        people.map((n) => ({
+          name: n,
+          color: pColor(n),
+          values: a.replyTrend.map((t) => (t[n] as number) ?? 0),
+        })),
+        { h: 48 },
+      )
+    }
+  }
+  r.y += 2
+  {
+    const months = a.doubleTextTimeline.map((t) => t.month)
+    if (months.length > 1) {
+      r.body('Double texts per month, stacked. Spikes often line up with one-sided phases of the conversation.', { color: MUTED })
+      r.stackedArea(
+        months,
+        people.map((n) => ({
+          name: n,
+          color: pColor(n),
+          values: a.doubleTextTimeline.map((t) => (t[n] as number) ?? 0),
+        })),
+        { h: 42 },
+      )
+    }
+  }
+  r.y += 4
+
+  /* ----- sentiment ----- */
+  r.h1('Sentiment')
+  r.explainer(
+    'Positivity is the share of emotionally loaded words and emojis that lean positive. It is computed from a fixed word list, so sarcasm and inside jokes can fool it. Treat it as a rough direction, not a diagnosis of the relationship.',
+  )
+  r.bars(
+    a.people
+      .filter((p) => p.positivityPct != null)
+      .map((p) => ({
+        label: p.name,
+        value: Math.round(p.positivityPct!),
+        color: pColor(p.name),
+      })),
+    { suffix: '% positive' },
+  )
+  {
+    const months = a.sentimentTrend.map((t) => t.month)
+    if (months.length > 1) {
+      r.body('Sentiment trend per month. Dips are worth a look: what was happening that month?', { color: MUTED })
+      r.lines(
+        months,
+        people.map((n) => ({
+          name: n,
+          color: pColor(n),
+          values: a.sentimentTrend.map((t) => (t[n] as number) ?? 0),
+        })),
+        { h: 45, ySuffix: '%', yMax: 100 },
+      )
+    }
+  }
+  r.table(
+    a.people.flatMap((p) => [
+      [`${p.name}, compliments given`, p.compliments.toLocaleString('en-US')],
+      [`${p.name}, apologies`, p.apologies.toLocaleString('en-US')],
+      [`${p.name}, questions asked`, p.questions.toLocaleString('en-US')],
+    ]),
+  )
+  r.y += 4
+
+  /* ----- streaks ----- */
+  r.h1('Streaks and silences')
+  r.explainer(
+    'A streak is a run of consecutive days with at least one message. Silences are the gaps in between, and "broken by" shows who sent the first message after each gap. Long silences are normal around travel, exams, or busy seasons.',
+  )
+  r.statRow(
+    [
+      {
+        label: 'Longest streak',
+        value: a.streaks.longest ? `${a.streaks.longest.days} days` : '—',
+        color: WARN,
+      },
+      {
+        label: 'Current streak',
+        value: a.streaks.current > 0 ? `${a.streaks.current} days` : '0',
+        color: a.streaks.current > 0 ? GOOD : INK,
+      },
+      {
+        label: 'Longest silence',
+        value: a.streaks.longestDry ? `${a.streaks.longestDry.days} days` : '—',
+        color: BAD,
+      },
+      { label: 'Active days', value: a.daily.length.toLocaleString('en-US') },
+    ],
+    4,
+  )
+  if (a.streaks.drySpells.length > 0) {
+    r.body('The five longest silences:', { bold: true, color: INK })
+    r.table(
+      a.streaks.drySpells.map((d) => [
+        `${d.start} to ${d.end}`,
+        `${d.days} quiet days${d.brokenBy ? `, broken by ${d.brokenBy}` : ''}`,
+      ]),
+    )
+  }
+  r.y += 4
+
+  /* ----- late night ----- */
+  r.h1('Late night and reactions')
+  r.explainer(
+    'Night owl share is the percentage of a person’s messages sent between midnight and 5am. Reactions are emoji responses attached to messages (Instagram only; WhatsApp exports do not include them).',
+  )
+  r.statRow(
+    [
+      ...a.people.map((p) => ({
+        label: `${p.name} after midnight`,
+        value: `${p.lateNightPct.toFixed(1)}%`,
+        color: pColor(p.name),
+      })),
+      ...a.people.slice(0, 2).map((p) => ({
+        label: `${p.name} reactions given/got`,
+        value: `${p.reactionsGiven} / ${p.reactionsReceived}`,
+      })),
+    ],
+    4,
+  )
+  r.y += 4
+
+  /* ----- words & emoji ----- */
+  r.h1('Signature words')
+  r.explainer(
+    'The words each person uses most, after filtering out filler words. Emoji are omitted from this PDF because print fonts cannot render them; the app shows the full emoji breakdown with counts.',
+  )
+  for (const p of a.people) {
+    r.body(p.name, { bold: true, color: pColor(p.name), size: 10 })
+    r.body(
+      p.topWords.length > 0
+        ? p.topWords.slice(0, 18).map((w) => `${sanitize(w.word)} (${w.count})`).join('  ·  ')
+        : 'Not enough text in this range.',
+      { color: BODY },
+    )
+    r.y += 2
+  }
+
+  /* ----- links ----- */
+  if (a.topLinks.length > 0) {
+    r.h1('Most shared sites')
+    r.explainer('The domains behind the links you send each other, ranked by count.')
+    r.bars(
+      a.topLinks.slice(0, 8).map((l) => ({ label: l.domain, value: l.count, color: ACCENT })),
+    )
+  }
+
+  /* ----- footer note ----- */
+  r.y += 6
+  r.body(
+    'Notes: reply speed is inferred from message timestamps (exports do not include read receipts). Sentiment is lexicon-based and approximate. The compatibility score is a transparent formula over the metrics in this report, not a psychological assessment. WhatsApp exports do not include reactions or calls.',
+    { size: 8, color: MUTED },
+  )
+
+  const safe = sanitize(conversationTitle).replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'chat'
+  r.save(`chat-report-${safe}.pdf`)
+}

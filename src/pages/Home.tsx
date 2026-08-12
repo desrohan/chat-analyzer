@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { ArrowRight, BookOpen, Lock } from 'lucide-react'
+import type { ChatContext, Conversation } from '@/types'
+import { ingestFiles } from '@/lib/parse/ingest'
+import { generateDemoConversation, generateDemoGroup } from '@/lib/demo'
+import Dropzone from '@/components/Dropzone'
+import GuideDialog from '@/components/GuideDialog'
+import ContextPicker from '@/components/ContextPicker'
+import Dashboard from '@/components/dashboard/Dashboard'
+import '../App.css'
+
+interface LoadedState {
+  conversations: Conversation[]
+  warnings: string[]
+}
+
+const FEATURES: [string, string][] = [
+  ['Streaks and silences', 'Consecutive-day runs, the gaps between them, and who broke each gap.'],
+  ['Reply-speed science', 'Median response time per person, and how it drifts month to month.'],
+  ['Double texting', 'Who follows up before getting a reply, counted and plotted over time.'],
+  ['Sentiment and effort', 'Positivity trends, compliments, apologies, and questions asked.'],
+  ['Word clouds and emojis', 'Signature vocabulary per person, plus the emojis they lean on.'],
+  ['PDF report', 'A clean multi-page A4 export with every chart explained in plain language.'],
+]
+
+export default function Home() {
+  const [loaded, setLoaded] = useState<LoadedState | null>(null)
+  const [chatContext, setChatContext] = useState<ChatContext | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [guideOpen, setGuideOpen] = useState(false)
+
+  async function handleFiles(files: FileList) {
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await ingestFiles(files)
+      setLoaded(result)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not parse those files.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function loadDemo() {
+    setError(null)
+    setLoaded({ conversations: [generateDemoConversation(), generateDemoGroup()], warnings: [] })
+  }
+
+  if (loaded && chatContext) {
+    return (
+      <>
+        <Dashboard
+          conversations={loaded.conversations}
+          warnings={loaded.warnings}
+          initialContext={chatContext}
+          onReset={() => {
+            setLoaded(null)
+            setChatContext(null)
+          }}
+          onOpenGuide={() => setGuideOpen(true)}
+        />
+        <GuideDialog open={guideOpen} onOpenChange={setGuideOpen} />
+      </>
+    )
+  }
+
+  if (loaded) {
+    return (
+      <ContextPicker
+        participantCount={loaded.conversations[0]?.participants.length ?? 2}
+        onSelect={setChatContext}
+        onBack={() => setLoaded(null)}
+      />
+    )
+  }
+
+  return (
+    <div className="grain min-h-[100dvh]">
+      {/* minimal top nav */}
+      <header className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+        <div className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#8b7cf5]" />
+          <span className="text-sm font-bold tracking-tight text-[#f2f2f5]">Chat Analyzer</span>
+        </div>
+        <button onClick={() => setGuideOpen(true)} className="btn btn-secondary !px-3 !py-1.5 text-xs">
+          <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} /> Export guide
+        </button>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4">
+        {/* hero: headline max 2 lines, subtext max 20 words, one primary action */}
+        <section className="pt-16 text-center sm:pt-20">
+          <h1 className="mx-auto max-w-3xl text-balance text-4xl font-bold leading-[1.08] tracking-[-0.02em] text-[#f2f2f5] sm:text-5xl">
+            Your chats, turned into honest statistics
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-relaxed text-[#a1a1ab]">
+            Drop an Instagram or WhatsApp export. Get 30+ relationship analytics, computed entirely on your device.
+          </p>
+
+          <div className="mx-auto mt-10 max-w-2xl">
+            <Dropzone busy={busy} onFiles={handleFiles} />
+            {error && (
+              <p className="mt-3 rounded-xl border border-[#d95555]/25 bg-[#d95555]/10 px-4 py-3 text-left text-sm leading-relaxed text-[#f0a8a8]">
+                {error}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button onClick={loadDemo} className="btn btn-primary">
+              Try the demo <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+            <button onClick={() => setGuideOpen(true)} className="btn btn-secondary">
+              How do I get my data?
+            </button>
+          </div>
+
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-[#63636e]">
+            <Lock className="h-3 w-3" strokeWidth={1.75} />
+            No accounts, no uploads, no paywall
+          </p>
+        </section>
+
+        {/* feature list: divided rows, not identical cards */}
+        <section className="mx-auto mt-24 max-w-3xl pb-24 sm:mt-32">
+          <h2 className="text-xl font-semibold tracking-tight text-[#f2f2f5]">What you will see</h2>
+          <div className="mt-6 divide-y divide-white/[0.07] border-y border-white/[0.07]">
+            {FEATURES.map(([title, desc]) => (
+              <div key={title} className="grid gap-1 py-4 sm:grid-cols-[220px_1fr] sm:gap-6">
+                <p className="text-sm font-semibold text-[#f2f2f5]">{title}</p>
+                <p className="text-sm leading-relaxed text-[#a1a1ab]">{desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <GuideDialog open={guideOpen} onOpenChange={setGuideOpen} />
+    </div>
+  )
+}
