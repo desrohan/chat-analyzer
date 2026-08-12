@@ -12,15 +12,19 @@ import {
   Link2,
   Loader2,
   MessageSquareText,
+  Newspaper,
   Scale,
   Smile,
 } from 'lucide-react'
-import type { Conversation } from '@/types'
+import type { ChatContext, Conversation } from '@/types'
 import { computeAnalysis } from '@/lib/metrics'
 import { computeInsights } from '@/lib/insights'
 import { generatePdfReport } from '@/lib/pdf/report'
+import type { NarrativeReport } from '@/lib/llm/schema'
+import { defaultContextFor } from '@/lib/chatContext'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CompatibilitySection } from '@/components/dashboard/Compatibility'
+import { ReportSection } from '@/components/dashboard/ReportSection'
 import {
   ActivitySection,
   EmojisSection,
@@ -39,7 +43,10 @@ const DAY = 86_400_000
 const NAV = [
   {
     group: null,
-    items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }],
+    items: [
+      { id: 'report', label: 'The Report', icon: Newspaper },
+      { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    ],
   },
   {
     group: 'Connection',
@@ -82,19 +89,29 @@ const RANGE_LABELS: Record<RangeKey, string> = {
 export default function Dashboard({
   conversations,
   warnings,
+  initialContext,
   onReset,
   onOpenGuide,
 }: {
   conversations: Conversation[]
   warnings: string[]
+  initialContext: ChatContext
   onReset: () => void
   onOpenGuide: () => void
 }) {
   const [convId, setConvId] = useState(conversations[0].id)
   const [range, setRange] = useState<RangeKey>('all')
   const [exporting, setExporting] = useState(false)
+  // per-conversation chat context + generated narrative; consent is session-wide
+  const [contexts, setContexts] = useState<Record<string, ChatContext>>({})
+  const [reports, setReports] = useState<Record<string, NarrativeReport>>({})
+  const [reportConsent, setReportConsent] = useState(false)
 
   const conv = conversations.find((c) => c.id === convId) ?? conversations[0]
+  const chatContext =
+    contexts[conv.id] ??
+    (conv.id === conversations[0].id ? initialContext : defaultContextFor(conv.participants.length))
+  const narrative = reports[conv.id] ?? null
 
   const filtered = useMemo(() => {
     if (range === 'all' || conv.messages.length === 0) return conv.messages
@@ -117,6 +134,7 @@ export default function Dashboard({
         conversationTitle: conv.title,
         platform: conv.platform,
         rangeLabel: RANGE_LABELS[range],
+        narrative: narrative ?? undefined,
       })
     } finally {
       setExporting(false)
@@ -209,6 +227,18 @@ export default function Dashboard({
         )}
 
         <div className="space-y-14 pb-24">
+          <ReportSection
+            key={conv.id}
+            conv={conv}
+            analysis={analysis}
+            insights={insights}
+            chatContext={chatContext}
+            onChatContextChange={(ctx) => setContexts((m) => ({ ...m, [conv.id]: ctx }))}
+            report={narrative}
+            onReport={(r) => setReports((m) => ({ ...m, [conv.id]: r }))}
+            consent={reportConsent}
+            onConsent={() => setReportConsent(true)}
+          />
           <OverviewSection a={analysis} />
           <CompatibilitySection insights={insights} />
           <RatiosSection a={analysis} />

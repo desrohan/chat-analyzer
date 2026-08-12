@@ -440,15 +440,21 @@ export function EngagementSection({ a, people }: { a: Analysis; people: string[]
     <Section
       id="engagement"
       title="Engagement"
-      subtitle="Reply speed is the median time between one person's message and the other's reply. Initiations count who speaks first after a long silence. A double text is messaging again before getting a reply."
+      subtitle="Reply speed counts only real replies: the other person was away (5+ minutes) and answered within a day — rapid back-and-forth while you're both online is shown separately as live pace. Initiations count who speaks first after a long silence. A double text is messaging again before getting a reply."
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {a.people.map((p, i) => (
           <StatCard
             key={`lat-${p.name}`}
-            label={`${p.name}, median reply`}
-            value={fmtDuration(p.medianReplyMs)}
-            sub={p.meanReplyMs != null ? `Average ${fmtDuration(p.meanReplyMs)}` : 'No replies to measure'}
+            label={`${p.name} replies in`}
+            value={p.medianReplyMs != null ? fmtDuration(p.medianReplyMs) : '—'}
+            sub={
+              p.medianLiveMs != null
+                ? p.medianLiveMs < 60_000
+                  ? 'Instant when you are both online'
+                  : `~${fmtDuration(p.medianLiveMs)} when you are both online`
+                : 'No live exchanges to measure'
+            }
             accent={personColor(i)}
           />
         ))}
@@ -470,7 +476,9 @@ export function EngagementSection({ a, people }: { a: Analysis; people: string[]
           <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
             Reply time trend
           </p>
-          <p className="mb-2 text-xs text-[#4a4a55]">Median minutes per month. Rising lines mean slower replies.</p>
+          <p className="mb-2 text-xs text-[#4a4a55]">
+            Median minutes per month, counting replies after the other person was away 5+ minutes. Rising lines mean slower replies.
+          </p>
           {a.replyTrend.length > 1 ? (
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={a.replyTrend}>
@@ -547,7 +555,7 @@ export function SentimentSection({ a, people }: { a: Analysis; people: string[] 
     <Section
       id="sentiment"
       title="Sentiment"
-      subtitle="Positivity is the share of emotional words and emojis that lean positive. It is lexicon-based, so read it as a rough direction, not a diagnosis."
+      subtitle="Positivity is the share of emotional words that lean positive, from a fixed lexicon. Emoji are deliberately not scored — usage varies too much between people. Read it as a rough direction, not a diagnosis."
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {a.people.map((p, i) => (

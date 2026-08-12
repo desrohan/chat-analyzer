@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local env (GEMINI_API_KEY etc.)
+.env
+.env.*
+.env.example

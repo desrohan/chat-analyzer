@@ -15,6 +15,7 @@ interface LoadedState {
 }
 
 const FEATURES: [string, string][] = [
+  ['The Report (AI narrative)', 'An optional AI-written story of your chat — diagnosis, historical moments, rivalries, verdict. Opt-in; sends sampled excerpts to our server.'],
   ['Streaks and silences', 'Consecutive-day runs, the gaps between them, and who broke each gap.'],
   ['Reply-speed science', 'Median response time per person, and how it drifts month to month.'],
   ['Double texting', 'Who follows up before getting a reply, counted and plotted over time.'],
@@ -96,7 +97,8 @@ export default function Home() {
             Your chats, turned into honest statistics
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-relaxed text-[#a1a1ab]">
-            Drop an Instagram or WhatsApp export. Get 30+ relationship analytics, computed entirely on your device.
+            Drop an Instagram or WhatsApp export. Get 30+ relationship analytics computed on your
+            device — plus an optional AI-written narrative report.
           </p>
 
           <div className="mx-auto mt-10 max-w-2xl">
@@ -119,7 +121,7 @@ export default function Home() {
 
           <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-[#63636e]">
             <Lock className="h-3 w-3" strokeWidth={1.75} />
-            No accounts, no uploads, no paywall
+            No accounts, no paywall — the analytics never leave your device
           </p>
         </section>
 

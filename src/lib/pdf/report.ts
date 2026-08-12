@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import type { Analysis } from '@/lib/metrics'
 import { fmtDuration } from '@/lib/metrics'
 import type { RelationshipInsights } from '@/lib/insights'
+import type { NarrativeReport } from '@/lib/llm/schema'
 import { PERSON_COLORS } from '@/components/dashboard/cards'
 
 /**
@@ -36,15 +37,17 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
- * jsPDF's helvetica uses WinAnsi encoding: printable ASCII + latin-1.
- * Emoji, CJK, Arabic and unusual glyphs both render wrong AND break
- * jsPDF's width measurement, causing text to overflow the page.
+ * jsPDF's standard fonts use WinAnsi encoding: printable ASCII + latin-1
+ * plus typographic punctuation (curly quotes, en/em dashes, ellipsis,
+ * bullet). Emoji, CJK, Arabic and unusual glyphs both render wrong AND
+ * break jsPDF's width measurement, causing text to overflow the page.
  * Strip anything outside the renderable range so layout never breaks.
  */
 export function sanitize(text: string): string {
   return text
     .normalize('NFC')
-    .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '')
+    .replace(/\s*[—–]\s*/g, ' - ') // no em/en dashes in print
+    .replace(/[^\x20-\x7E\xA0-\xFF\n‘’“”…•]/g, '')
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
 }
@@ -53,6 +56,8 @@ class Report {
   doc: jsPDF
   y = MARGIN
   page = 1
+  /** swapped while rendering the AI narrative pages */
+  footerNote = 'Generated locally by Chat Analyzer. Your data never left your device.'
 
   constructor() {
     this.doc = new jsPDF({ unit: 'mm', format: 'a4' })
@@ -60,18 +65,22 @@ class Report {
 
   space(h: number) {
     if (this.y + h > PAGE_H - MARGIN - 8) {
-      this.footer()
-      this.doc.addPage()
-      this.page++
-      this.y = MARGIN
+      this.newPage()
     }
+  }
+
+  newPage() {
+    this.footer()
+    this.doc.addPage()
+    this.page++
+    this.y = MARGIN
   }
 
   footer() {
     this.doc.setFont('helvetica', 'normal')
     this.doc.setFontSize(8)
     this.doc.setTextColor(...hexToRgb(MUTED))
-    this.doc.text('Generated locally by Chat Analyzer. Your data never left your device.', MARGIN, PAGE_H - 9)
+    this.doc.text(this.footerNote, MARGIN, PAGE_H - 9)
     this.doc.text(`Page ${this.page}`, PAGE_W - MARGIN, PAGE_H - 9, { align: 'right' })
     this.doc.setDrawColor(...hexToRgb(FAINT))
     this.doc.setLineWidth(0.2)
@@ -103,22 +112,35 @@ class Report {
     this.doc.setFontSize(9)
     this.doc.setTextColor(...hexToRgb(MUTED))
     const lines = this.doc.splitTextToSize(sanitize(text), CONTENT_W) as string[]
-    this.space(lines.length * 4 + 3)
-    this.doc.text(lines, MARGIN, this.y + 3)
-    this.y += lines.length * 4 + 3
+    this.space(lines.length * 4.6 + 3)
+    this.doc.text(lines, MARGIN, this.y + 3, { lineHeightFactor: 1.45 })
+    this.y += lines.length * 4.6 + 3
   }
 
   body(text: string, opts?: { size?: number; color?: string; bold?: boolean; width?: number; x?: number }) {
-    const size = opts?.size ?? 9.5
+    const size = opts?.size ?? 10
     const w = opts?.width ?? CONTENT_W
     const x = opts?.x ?? MARGIN
+    const lineH = size * 0.353 * 1.5 // 1.5 line-height in mm
     this.doc.setFont('helvetica', opts?.bold ? 'bold' : 'normal')
     this.doc.setFontSize(size)
     this.doc.setTextColor(...hexToRgb(opts?.color ?? BODY))
     const lines = this.doc.splitTextToSize(sanitize(text), w) as string[]
-    this.space(lines.length * (size * 0.42) + 2)
-    this.doc.text(lines, x, this.y + 3)
-    this.y += lines.length * (size * 0.42) + 2
+    this.space(lines.length * lineH + 2)
+    this.doc.text(lines, x, this.y + 3.5, { lineHeightFactor: 1.5 })
+    this.y += lines.length * lineH + 2
+  }
+
+  /** A bold standalone lead-in line, e.g. "The Airport Standard." above a narrative paragraph. */
+  boldLine(text: string) {
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.setFontSize(10)
+    this.doc.setTextColor(...hexToRgb(INK))
+    const lines = this.doc.splitTextToSize(sanitize(text), CONTENT_W) as string[]
+    const blockH = lines.length * 5.3 + 1
+    this.space(blockH)
+    this.doc.text(lines, MARGIN, this.y + 3.5, { lineHeightFactor: 1.5 })
+    this.y += blockH
   }
 
   statRow(items: { label: string; value: string; color?: string }[], cols = 4) {
@@ -370,6 +392,78 @@ class Report {
     this.y += 2
   }
 
+  /* ----- narrative report (AI) primitives: serif + centered editorial ----- */
+
+  /** Wrapped, horizontally centered text. Font must be set by caller. */
+  centered(text: string, opts?: { size?: number; color?: string; lineH?: number }) {
+    const size = opts?.size ?? 9.5
+    const lineH = opts?.lineH ?? size * 0.5
+    this.doc.setFontSize(size)
+    this.doc.setTextColor(...hexToRgb(opts?.color ?? BODY))
+    const lines = this.doc.splitTextToSize(sanitize(text), CONTENT_W - 20) as string[]
+    this.space(lines.length * lineH + 2)
+    this.doc.text(lines, PAGE_W / 2, this.y + 3, { align: 'center' })
+    this.y += lines.length * lineH + 2
+  }
+
+  /** Serif section title with the diamond ornament rule above it. */
+  serifSection(title: string) {
+    this.space(36)
+    this.y += 12
+    // ornament: — ◆ —
+    const cy = this.y
+    this.doc.setDrawColor(...hexToRgb(FAINT))
+    this.doc.setLineWidth(0.2)
+    this.doc.line(PAGE_W / 2 - 24, cy, PAGE_W / 2 - 4, cy)
+    this.doc.line(PAGE_W / 2 + 4, cy, PAGE_W / 2 + 24, cy)
+    this.doc.setFillColor(...hexToRgb(MUTED))
+    this.doc.lines(
+      [
+        [1.4, -1.4],
+        [-1.4, -1.4],
+        [-1.4, 1.4],
+        [1.4, 1.4],
+      ],
+      PAGE_W / 2 - 1.4,
+      cy + 1.4,
+      [1, 1],
+      'F',
+      true,
+    )
+    this.y += 6
+    this.doc.setFont('times', 'bold')
+    this.centered(title, { size: 16, color: INK, lineH: 7 })
+  }
+
+  /** Evidence quote rendered as a chat bubble with a person-colored edge. */
+  quoteBubble(q: { sender: string; text: string; timestamp?: number }, color: string) {
+    const innerW = CONTENT_W - 28
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(9)
+    const lines = this.doc.splitTextToSize(sanitize(q.text), innerW) as string[]
+    const stamp =
+      q.timestamp != null
+        ? ` · ${new Date(q.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+        : ''
+    const h = lines.length * 4.5 + 13
+    this.space(h + 2)
+    const y0 = this.y
+    this.doc.setFillColor(...hexToRgb(SUNKEN))
+    this.doc.setDrawColor(...hexToRgb(FAINT))
+    this.doc.roundedRect(MARGIN + 8, y0, CONTENT_W - 16, h, 2, 2, 'FD')
+    this.doc.setFillColor(...hexToRgb(color))
+    this.doc.rect(MARGIN + 8, y0 + 1.5, 1.6, h - 3, 'F')
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.setFontSize(8)
+    this.doc.setTextColor(...hexToRgb(color))
+    this.doc.text(this.fit(sanitize(`${q.sender}${stamp}`), innerW), MARGIN + 14, y0 + 6.5)
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.setFontSize(9)
+    this.doc.setTextColor(...hexToRgb(BODY))
+    this.doc.text(lines, MARGIN + 14, y0 + 12, { lineHeightFactor: 1.4 })
+    this.y += h + 3.5
+  }
+
   save(filename: string) {
     this.footer()
     this.doc.save(filename)
@@ -378,14 +472,78 @@ class Report {
 
 /* ------------------------------------------------------------------ */
 
+/** Strip the LLM's emphasis markup (markdown bold/italic or <b>) for print. */
+function plain(text: string): string {
+  return text
+    .replace(/<\/?b>/g, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+}
+
+/** The AI narrative as editorial pages: serif headlines, sans body, quote bubbles. */
+function renderNarrativePages(r: Report, n: NarrativeReport, pColor: (name: string) => string) {
+  /* newPage() first, so the cover's footer is still the "local" note */
+  r.newPage()
+  r.footerNote =
+    'AI narrative written from your stats + sampled message excerpts, sent to our server with your consent. Nothing was stored.'
+
+  /* title of the narrative */
+  r.y += 10
+  r.doc.setFont('times', 'bold')
+  r.centered(n.headline, { size: 22, color: INK, lineH: 10 })
+  r.y += 3
+  r.doc.setFont('helvetica', 'normal')
+  r.centered(plain(n.subhead), { size: 10, color: MUTED })
+
+  for (const s of n.sections) {
+    r.serifSection(s.title)
+    for (const para of s.paragraphs) {
+      const t = plain(para)
+      // Split a "Named Moment (date): the story…" opener into a bold lead-in
+      // line + body, so long paragraphs don't read as a wall of text.
+      // Leads ending in a digit are excluded (timestamps like "12:31am").
+      const m = t.match(/^(.{6,80}?):\s+(.*)$/s)
+      if (m && !/[.\d]$/.test(m[1].trim())) {
+        r.boldLine(m[1])
+        r.body(m[2], { size: 10 })
+      } else {
+        r.body(t, { size: 10 })
+      }
+      r.y += 3.5
+    }
+    if (s.items) {
+      r.y += 1
+      for (const it of s.items) {
+        r.boldLine(`“${plain(it.term)}”`)
+        r.body(plain(it.definition), { size: 10 })
+        r.y += 3
+      }
+    }
+    if (s.quotes) {
+      r.y += 2
+      for (const q of s.quotes) r.quoteBubble(q, pColor(q.sender))
+    }
+  }
+
+  r.y += 8
+  r.doc.setFont('times', 'italic')
+  r.centered(plain(n.signoff), { size: 10, color: MUTED })
+
+  /* back to the stats pages: fresh page (footer of the last narrative page
+     is drawn first, while the AI note is still active), then original footer */
+  r.newPage()
+  r.footerNote = 'Generated locally by Chat Analyzer. Your data never left your device.'
+}
+
 export function generatePdfReport(opts: {
   a: Analysis
   insights: RelationshipInsights
   conversationTitle: string
   platform: string
   rangeLabel: string
+  narrative?: NarrativeReport
 }) {
-  const { a, insights, conversationTitle, platform, rangeLabel } = opts
+  const { a, insights, conversationTitle, platform, rangeLabel, narrative } = opts
   const r = new Report()
   const people = a.people.map((p) => p.name)
   const pColor = (name: string) => PERSON_COLORS[people.indexOf(name) % PERSON_COLORS.length]
@@ -416,7 +574,9 @@ export function generatePdfReport(opts: {
   r.y = 72
 
   r.body(
-    'This report summarizes your conversation in plain language. Every chart comes with a short "how to read this" note. Everything was computed on your own device; no messages were uploaded anywhere.',
+    narrative
+      ? 'This report has two parts: first, an AI-written narrative of your conversation (generated on our server from your stats and sampled message excerpts, with your consent), then the full statistical breakdown computed on your own device. Every chart comes with a short "how to read this" note.'
+      : 'This report summarizes your conversation in plain language. Every chart comes with a short "how to read this" note. Everything was computed on your own device; no messages were uploaded anywhere.',
     { size: 9.5 },
   )
   r.y += 2
@@ -442,6 +602,11 @@ export function generatePdfReport(opts: {
     )
   }
   r.y += 4
+
+  /* ----- AI narrative: its own pages right after the cover ----- */
+  if (narrative) {
+    renderNarrativePages(r, narrative, pColor)
+  }
 
   /* ----- compatibility & conclusion ----- */
   if (insights.score != null) {
@@ -524,7 +689,7 @@ export function generatePdfReport(opts: {
   /* ----- engagement ----- */
   r.h1('Reply speed and effort')
   r.explainer(
-    'Median reply time measures how long each person typically takes to respond after the other speaks. Initiations count who sends the first message after a long silence. Double texts are follow-up messages sent before getting a reply. None of these are good or bad on their own; the interesting part is whether they are balanced.',
+    'Median reply time measures how long each person typically takes to respond when the other was away: only turn-switches with a gap of 5 minutes to 24 hours count, so rapid back-and-forth while you are both online does not drag the number to zero. Initiations count who sends the first message after a long silence. Double texts are follow-up messages sent before getting a reply. None of these are good or bad on their own; the interesting part is whether they are balanced.',
   )
   r.statRow(
     [
@@ -583,7 +748,7 @@ export function generatePdfReport(opts: {
   /* ----- sentiment ----- */
   r.h1('Sentiment')
   r.explainer(
-    'Positivity is the share of emotionally loaded words and emojis that lean positive. It is computed from a fixed word list, so sarcasm and inside jokes can fool it. Treat it as a rough direction, not a diagnosis of the relationship.',
+    'Positivity is the share of emotionally loaded words that lean positive, computed from a fixed word list. Emoji are deliberately not scored, because usage varies too much between people. Sarcasm and inside jokes can still fool it, so treat it as a rough direction, not a diagnosis of the relationship.',
   )
   r.bars(
     a.people
@@ -705,7 +870,7 @@ export function generatePdfReport(opts: {
   /* ----- footer note ----- */
   r.y += 6
   r.body(
-    'Notes: reply speed is inferred from message timestamps (exports do not include read receipts). Sentiment is lexicon-based and approximate. The compatibility score is a transparent formula over the metrics in this report, not a psychological assessment. WhatsApp exports do not include reactions or calls.',
+    'Notes: reply speed is inferred from message timestamps (exports do not include read receipts) and only counts replies sent 5 minutes to 24 hours after the other person wrote. Sentiment is lexicon-based and approximate. The compatibility score is a transparent formula over the metrics in this report, not a psychological assessment. WhatsApp exports do not include reactions or calls.',
     { size: 8, color: MUTED },
   )
 

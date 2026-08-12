@@ -14,6 +14,7 @@ Dark, committed once. Scene: someone reading their own messages at night, in a d
 
 ## Typography
 - Family: **Outfit Variable** (bundled via @fontsource), one family carries everything.
+- **Exception — "The Report" (AI narrative):** headings and the headline use **Newsreader Variable** (serif, optical sizing) for an editorial, literary feel; body stays Outfit. Serif is scoped to the report section via `.serif-display` and never leaks into the analytics UI. In the PDF, narrative pages use the built-in `times` serif with helvetica body.
 - Numbers: `font-variant-numeric: tabular-nums` everywhere data appears.
 - Scale (fixed rem): 11px labels / 12px secondary / 14px body / 16px card titles / 20px section heads / 28px stat values / 40px landing display.
 - Tracking: negative on display (-0.02em), positive on 11px uppercase labels (+0.12em).

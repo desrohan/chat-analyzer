@@ -1,6 +1,8 @@
 /**
  * Compact offline sentiment lexicon (AFINN/VADER-style, directional only).
- * Weights: -3..+3. Plus emoji sentiment weights.
+ * Weights: -3..+3. Words only — emoji are deliberately NOT scored: usage
+ * varies too much by person and generation (😭 reads as positive for many
+ * people), so counting them produced misleading positivity scores.
  */
 
 export const POSITIVE_WORDS: Record<string, number> = {
@@ -43,17 +45,6 @@ export const NEGATIVE_WORDS: Record<string, number> = {
   hell: -2, shit: -2, fuck: -2, wtf: -2, ffs: -2, omg_no: -1,
 }
 
-export const EMOJI_SENTIMENT: Record<string, number> = {
-  '❤️': 3, '💕': 3, '💖': 3, '💗': 3, '💘': 3, '💝': 3, '😍': 3, '🥰': 3,
-  '😘': 2, '😚': 2, '😙': 2, '🤗': 2, '🫶': 3, '💯': 2, '🔥': 2, '✨': 1,
-  '😂': 2, '🤣': 2, '😄': 2, '😁': 2, '😊': 2, '🙂': 1, '😉': 1, '😎': 1,
-  '👍': 1, '🙌': 2, '👏': 2, '🎉': 2, '🥳': 2, '😋': 1, '🤤': 1, '😏': 1,
-  '😢': -2, '😭': -2, '💔': -3, '😔': -2, '😞': -2, '😩': -2, '😫': -2,
-  '😠': -2, '😡': -3, '🤬': -3, '👎': -1, '🙄': -1, '😒': -1, '😑': -1,
-  '😐': -1, '😬': -1, '🥺': 1, '😰': -2, '😨': -2, '😱': -2, '🤡': -1,
-  '💀': 1, '☠️': 1, // gen-z usage is usually "i'm dead (laughing)"
-}
-
 export const COMPLIMENT_PATTERNS = [
   /you('re| are) (so |really |very )?(beautiful|gorgeous|pretty|cute|handsome|stunning|hot)/i,
   /you('re| are) (so |really )?(funny|hilarious|smart|clever|amazing|awesome|the best|incredible|sweet|kind|adorable)/i,
@@ -66,7 +57,7 @@ export const COMPLIMENT_PATTERNS = [
 
 export const APOLOGY_PATTERNS = /\b(sorry|my bad|apologize|apologies|forgive me|didn't mean to)\b/i
 
-/** Score one message's text: sum of matched word + emoji weights. */
+/** Score one message's text: sum of matched word weights (emoji ignored). */
 export function scoreText(text: string): {
   score: number
   posHits: Map<string, number>
@@ -87,14 +78,6 @@ export function scoreText(text: string): {
     } else if (NEGATIVE_WORDS[w] != null) {
       score += NEGATIVE_WORDS[w]
       negHits.set(w, (negHits.get(w) ?? 0) + 1)
-    }
-  }
-  for (const [emoji, w] of Object.entries(EMOJI_SENTIMENT)) {
-    const count = text.split(emoji).length - 1
-    if (count > 0) {
-      score += w * count
-      const map = w >= 0 ? posHits : negHits
-      map.set(emoji, (map.get(emoji) ?? 0) + count)
     }
   }
   return { score, posHits, negHits }

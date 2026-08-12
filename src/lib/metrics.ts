@@ -8,6 +8,10 @@ import {
 const DAY = 86_400_000
 const HOUR = 3_600_000
 const SESSION_GAP = 8 * HOUR // messages within 8h = same conversation session
+/** Turn gaps under this mean both people are present — not a "reply" in the away sense. */
+const LIVE_TURN_MAX = 5 * 60_000
+/** Gaps beyond this are a new conversation, not a reply to the last message. */
+const REPLY_WINDOW_MAX = 24 * HOUR
 
 const STOPWORDS = new Set(
   'the a an and or but if then else for to of in on at is are was were be been being i you he she it we they me him her us them my your his its our their this that these those with as by from up about into over after not no yes so do does did done have has had having will would can could should may might must shall am im ive id youre youve youll hes shes dont doesnt didnt wont wouldnt cant couldnt shouldnt isnt arent wasnt werent havent hasnt hadnt oh ok okay yeah yep nah hmm uh um like just really very too also still even now here there when what which who whom whose why how all any both each few more most other some such only own same than too very out off again once because until while during before between through above below under its it\'s don don\'t didn\'t can\'t won\'t isn\'t u ur ya coz cuz lol lmao haha hahaha hehe got get go going went come came know think see look want say said tell told let lets make made take took one two much many well good gonna wanna gotta thing things way tbh ngl fr rn bc bcs fr fr'.split(
@@ -33,8 +37,11 @@ export interface PersonStats {
   initiations: number
   lateNightMsgs: number
   lateNightPct: number
+  /** median time to reply when the other person was away (gap 5min–24h) */
   medianReplyMs: number | null
   meanReplyMs: number | null
+  /** median turn gap when both are clearly online (gap < 5min) — "live pace" */
+  medianLiveMs: number | null
   apologies: number
   compliments: number
   reactionsGiven: number
@@ -131,7 +138,7 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
         name, messages: 0, words: 0, chars: 0, media: 0, voice: 0, links: 0,
         questions: 0, avgWordsPerMsg: 0, avgCharsPerMsg: 0, doubleTexts: 0,
         initiations: 0, lateNightMsgs: 0, lateNightPct: 0, medianReplyMs: null,
-        meanReplyMs: null, apologies: 0, compliments: 0, reactionsGiven: 0,
+        meanReplyMs: null, medianLiveMs: null, apologies: 0, compliments: 0, reactionsGiven: 0,
         reactionsReceived: 0, positivityPct: null, topEmojis: [], topWords: [],
       }
       people.set(name, p)
@@ -141,7 +148,8 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
 
   const dailyMap = new Map<string, Map<string, number>>()
   const heatmap = Array.from({ length: 7 }, () => new Array<number>(24).fill(0))
-  const replyLatencies = new Map<string, number[]>()
+  const replyLatencies = new Map<string, number[]>() // "away" replies: 5min–24h
+  const liveTurns = new Map<string, number[]>() // live volleys: < 5min
   const replyByMonth = new Map<string, Map<string, number[]>>()
   const sentimentByMonth = new Map<string, Map<string, { pos: number; neg: number }>>()
   const sentimentWordAgg = new Map<string, Map<string, { count: number; total: number }>>()
@@ -194,10 +202,15 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
       mm.set(m.sender, (mm.get(m.sender) ?? 0) + 1)
     }
 
-    // reply latency: sender changes
+    // reply latency: sender changes. Split by gap size — sub-5-minute turns
+    // are live conversation (both online), not "replies"; gaps over 24h are a
+    // new conversation, not a response to the last message.
     if (prev && prev.sender !== m.sender && prev.type !== 'system') {
       const delta = m.timestamp - prev.timestamp
-      if (delta >= 0 && delta < 30 * DAY) {
+      if (delta >= 0 && delta < LIVE_TURN_MAX) {
+        if (!liveTurns.has(m.sender)) liveTurns.set(m.sender, [])
+        liveTurns.get(m.sender)!.push(delta)
+      } else if (delta >= LIVE_TURN_MAX && delta <= REPLY_WINDOW_MAX) {
         if (!replyLatencies.has(m.sender)) replyLatencies.set(m.sender, [])
         replyLatencies.get(m.sender)!.push(delta)
         const mo = monthOf(m.timestamp)
@@ -304,6 +317,7 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
     const lat = replyLatencies.get(p.name) ?? []
     p.medianReplyMs = median(lat)
     p.meanReplyMs = lat.length ? lat.reduce((a, b) => a + b, 0) / lat.length : null
+    p.medianLiveMs = median(liveTurns.get(p.name) ?? [])
     const st = sentimentTotals.get(p.name)
     if (st && st.pos + st.neg > 0) p.positivityPct = (st.pos / (st.pos + st.neg)) * 100
     const ec = emojiCounts.get(p.name)

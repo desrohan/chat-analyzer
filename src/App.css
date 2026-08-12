@@ -157,6 +157,33 @@ body {
 /* ---- numbers ---- */
 .tnum { font-variant-numeric: tabular-nums; }
 
+/* ---- narrative report: serif display face (Newsreader) ---- */
+.serif-display {
+  font-family: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+}
+
+/* section ornament: hairline rule with a center diamond */
+.ornament-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.ornament-rule::before,
+.ornament-rule::after {
+  content: '';
+  height: 1px;
+  width: 56px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.ornament-diamond {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: rgba(255, 255, 255, 0.35);
+}
+
 /* ---- section reveal (state motion only) ---- */
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(10px); }
