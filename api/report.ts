@@ -20,7 +20,7 @@
 import { narrativeReportSchema, type NarrativeReport } from '../src/lib/llm/schema'
 
 const MAX_BODY_BYTES = 100 * 1024
-const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.1-flash'
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash'
 
 /* ---- best-effort per-IP rate limit (per warm instance) ---- */
 const RATE_WINDOW_MS = 60_000

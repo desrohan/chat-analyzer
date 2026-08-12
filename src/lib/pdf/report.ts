@@ -38,10 +38,10 @@ function hexToRgb(hex: string): [number, number, number] {
 
 /**
  * jsPDF's standard fonts use WinAnsi encoding: printable ASCII + latin-1
- * plus typographic punctuation (curly quotes, en/em dashes, ellipsis,
- * bullet). Emoji, CJK, Arabic and unusual glyphs both render wrong AND
- * break jsPDF's width measurement, causing text to overflow the page.
- * Strip anything outside the renderable range so layout never breaks.
+ * plus typographic punctuation (curly quotes, ellipsis, bullet). Anything
+ * outside that range renders wrong AND breaks jsPDF's width measurement,
+ * causing text to overflow — so strip it. Exception: EMOJI are kept by the
+ * rich-text path below, which draws them as inline images.
  */
 export function sanitize(text: string): string {
   return text
@@ -50,6 +50,76 @@ export function sanitize(text: string): string {
     .replace(/[^\x20-\x7E\xA0-\xFF\n‘’“”…•]/g, '')
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
+}
+
+/* ------------------------------------------------------------------ */
+/* Inline emoji for the rich-text path                                 */
+/*                                                                     */
+/* jsPDF fonts can't draw emoji, but the browser can: render each emoji */
+/* to an offscreen canvas once, embed the PNG inline with the text.     */
+/* ------------------------------------------------------------------ */
+
+const EMOJI_CHAR_RE = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
+const HAS_EMOJI_RE = /(\p{Extended_Pictographic}|\p{Regional_Indicator})/u
+
+interface GraphemeSegmenter {
+  segment(input: string): Iterable<{ segment: string }>
+}
+const SegmenterCtor = (
+  Intl as unknown as {
+    Segmenter?: new (locales: undefined, opts: { granularity: string }) => GraphemeSegmenter
+  }
+).Segmenter
+const graphemeSegmenter = SegmenterCtor
+  ? new SegmenterCtor(undefined, { granularity: 'grapheme' })
+  : null
+
+const emojiPngCache = new Map<string, string | null>()
+
+/** Render one emoji grapheme to a PNG data URL using the OS emoji font. */
+function emojiPng(emoji: string): string | null {
+  if (emojiPngCache.has(emoji)) return emojiPngCache.get(emoji)!
+  let url: string | null = null
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas')
+    c.width = 72
+    c.height = 72
+    const ctx = c.getContext('2d')
+    if (ctx) {
+      ctx.font = '60px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(emoji, 36, 40)
+      try {
+        url = c.toDataURL('image/png')
+      } catch {
+        url = null
+      }
+    }
+  }
+  emojiPngCache.set(emoji, url)
+  return url
+}
+
+function graphemes(text: string): string[] {
+  if (graphemeSegmenter) return [...graphemeSegmenter.segment(text)].map((s) => s.segment)
+  return [...text]
+}
+
+export function hasEmoji(text: string): boolean {
+  return HAS_EMOJI_RE.test(text)
+}
+
+/* ------------------------------------------------------------------ */
+
+interface RichRun {
+  kind: 'word' | 'emoji'
+  value: string
+  w: number
+}
+interface RichLine {
+  runs: RichRun[]
+  w: number
 }
 
 class Report {
@@ -98,6 +168,74 @@ class Report {
     return t.trimEnd() + '…'
   }
 
+  /* ----- rich text: wrapped lines with inline emoji images ----- */
+
+  /**
+   * Tokenize into words + emoji graphemes and greedy-wrap to a width.
+   * Font/size must be set before calling (widths are measured with them).
+   * Emoji tokens are dropped entirely when no canvas is available (Node).
+   */
+  private richWrap(text: string, widthMm: number, size: number): RichLine[] {
+    const emojiW = size * 0.353 * 1.08
+    const canDrawEmoji = typeof document !== 'undefined'
+    const tokens: { kind: 'word' | 'emoji'; value: string; w: number }[] = []
+
+    let buf = ''
+    const flush = () => {
+      for (const word of sanitize(buf).split(/\s+/).filter(Boolean)) {
+        const t = `${word} `
+        if (this.doc.getTextWidth(t) > widthMm) {
+          const fitted = this.fit(word, widthMm)
+          tokens.push({ kind: 'word', value: fitted, w: this.doc.getTextWidth(fitted) })
+        } else {
+          tokens.push({ kind: 'word', value: t, w: this.doc.getTextWidth(t) })
+        }
+      }
+      buf = ''
+    }
+    for (const g of graphemes(text)) {
+      if (EMOJI_CHAR_RE.test(g)) {
+        flush()
+        if (canDrawEmoji) tokens.push({ kind: 'emoji', value: g, w: emojiW })
+      } else {
+        buf += g
+      }
+    }
+    flush()
+
+    const lines: RichLine[] = []
+    let cur: RichLine = { runs: [], w: 0 }
+    for (const t of tokens) {
+      if (cur.runs.length > 0 && cur.w + t.w > widthMm) {
+        lines.push(cur)
+        cur = { runs: [], w: 0 }
+      }
+      cur.runs.push(t)
+      cur.w += t.w
+    }
+    if (cur.runs.length > 0) lines.push(cur)
+    return lines
+  }
+
+  /** Draw wrapped rich lines. baseY = baseline of the first line. */
+  private drawRich(lines: RichLine[], x: number, baseY: number, lineH: number, size: number) {
+    const sizeMm = size * 0.353
+    lines.forEach((ln, i) => {
+      const baseline = baseY + i * lineH
+      let cx = x
+      for (const run of ln.runs) {
+        if (run.kind === 'word') {
+          this.doc.text(run.value, cx, baseline)
+        } else {
+          const img = emojiPng(run.value)
+          const s = sizeMm * 1.02
+          if (img) this.doc.addImage(img, 'PNG', cx, baseline - s * 0.84, s, s)
+        }
+        cx += run.w
+      }
+    })
+  }
+
   h1(text: string) {
     this.space(16)
     this.doc.setFont('helvetica', 'bold')
@@ -125,9 +263,9 @@ class Report {
     this.doc.setFont('helvetica', opts?.bold ? 'bold' : 'normal')
     this.doc.setFontSize(size)
     this.doc.setTextColor(...hexToRgb(opts?.color ?? BODY))
-    const lines = this.doc.splitTextToSize(sanitize(text), w) as string[]
+    const lines = this.richWrap(text, w, size)
     this.space(lines.length * lineH + 2)
-    this.doc.text(lines, x, this.y + 3.5, { lineHeightFactor: 1.5 })
+    this.drawRich(lines, x, this.y + 3.5, lineH, size)
     this.y += lines.length * lineH + 2
   }
 
@@ -136,10 +274,10 @@ class Report {
     this.doc.setFont('helvetica', 'bold')
     this.doc.setFontSize(10)
     this.doc.setTextColor(...hexToRgb(INK))
-    const lines = this.doc.splitTextToSize(sanitize(text), CONTENT_W) as string[]
+    const lines = this.richWrap(text, CONTENT_W, 10)
     const blockH = lines.length * 5.3 + 1
     this.space(blockH)
-    this.doc.text(lines, MARGIN, this.y + 3.5, { lineHeightFactor: 1.5 })
+    this.drawRich(lines, MARGIN, this.y + 3.5, 5.3, 10)
     this.y += blockH
   }
 
@@ -400,9 +538,11 @@ class Report {
     const lineH = opts?.lineH ?? size * 0.5
     this.doc.setFontSize(size)
     this.doc.setTextColor(...hexToRgb(opts?.color ?? BODY))
-    const lines = this.doc.splitTextToSize(sanitize(text), CONTENT_W - 20) as string[]
+    const lines = this.richWrap(text, CONTENT_W - 20, size)
     this.space(lines.length * lineH + 2)
-    this.doc.text(lines, PAGE_W / 2, this.y + 3, { align: 'center' })
+    lines.forEach((ln, i) => {
+      this.drawRich([ln], PAGE_W / 2 - ln.w / 2, this.y + 3 + i * lineH, lineH, size)
+    })
     this.y += lines.length * lineH + 2
   }
 
@@ -440,7 +580,7 @@ class Report {
     const innerW = CONTENT_W - 28
     this.doc.setFont('helvetica', 'normal')
     this.doc.setFontSize(9)
-    const lines = this.doc.splitTextToSize(sanitize(q.text), innerW) as string[]
+    const lines = this.richWrap(q.text, innerW, 9)
     const stamp =
       q.timestamp != null
         ? ` · ${new Date(q.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
@@ -456,11 +596,12 @@ class Report {
     this.doc.setFont('helvetica', 'bold')
     this.doc.setFontSize(8)
     this.doc.setTextColor(...hexToRgb(color))
-    this.doc.text(this.fit(sanitize(`${q.sender}${stamp}`), innerW), MARGIN + 14, y0 + 6.5)
+    const senderLine = this.richWrap(`${q.sender}${stamp}`, innerW, 8)
+    this.drawRich(senderLine.slice(0, 1), MARGIN + 14, y0 + 6.5, 4, 8)
     this.doc.setFont('helvetica', 'normal')
     this.doc.setFontSize(9)
     this.doc.setTextColor(...hexToRgb(BODY))
-    this.doc.text(lines, MARGIN + 14, y0 + 12, { lineHeightFactor: 1.4 })
+    this.drawRich(lines, MARGIN + 14, y0 + 12, 4.5, 9)
     this.y += h + 3.5
   }
 
