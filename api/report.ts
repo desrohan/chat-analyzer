@@ -189,29 +189,59 @@ async function callModel(payload: unknown, extraInstruction?: string): Promise<u
 
 /* ---- handler ---- */
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-  })
+/*
+ * Vercel's Node.js runtime calls api/* handlers with an Express-like
+ * req/res pair — NOT the Web Request/Response API. (req.body arrives
+ * already JSON-parsed when Content-Type is application/json.)
+ * Minimal structural types so we don't need @vercel/node as a dependency.
+ */
+
+interface VercelRequest {
+  method?: string
+  headers: Record<string, string | string[] | undefined>
+  body?: unknown
 }
 
-export default async function handler(request: Request): Promise<Response> {
-  if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
+interface VercelResponse {
+  setHeader(name: string, value: string): unknown
+  status(code: number): VercelResponse
+  json(body: unknown): unknown
+}
 
-  if (!process.env.GEMINI_API_KEY) return json({ error: 'not_configured' }, 503)
+function json(res: VercelResponse, body: unknown, status = 200): unknown {
+  res.setHeader('cache-control', 'no-store')
+  return res.status(status).json(body)
+}
 
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-  if (rateLimited(ip)) return json({ error: 'rate_limited' }, 429)
+export default async function handler(
+  req: VercelRequest,
+  res: VercelResponse,
+): Promise<unknown> {
+  if (req.method !== 'POST') return json(res, { error: 'method_not_allowed' }, 405)
 
-  const raw = await request.text()
-  if (raw.length > MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413)
+  if (!process.env.GEMINI_API_KEY) return json(res, { error: 'not_configured' }, 503)
 
+  const fwd = req.headers['x-forwarded-for']
+  const ip = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim() ?? 'unknown'
+  if (rateLimited(ip)) return json(res, { error: 'rate_limited' }, 429)
+
+  // Body is pre-parsed by the runtime; re-serialize only to enforce the size cap.
   let payload: unknown
   try {
-    payload = JSON.parse(raw)
-  } catch {
-    return json({ error: 'invalid_json' }, 400)
+    if (typeof req.body === 'string') {
+      if (req.body.length > MAX_BODY_BYTES) throw new Error('too_large')
+      payload = JSON.parse(req.body)
+    } else {
+      const raw = JSON.stringify(req.body ?? '')
+      if (raw.length > MAX_BODY_BYTES) throw new Error('too_large')
+      payload = req.body
+    }
+    if (payload === null || typeof payload !== 'object') throw new Error('invalid')
+  } catch (e) {
+    if (e instanceof Error && e.message === 'too_large') {
+      return json(res, { error: 'payload_too_large' }, 413)
+    }
+    return json(res, { error: 'invalid_json' }, 400)
   }
 
   // First attempt, then exactly one retry fed with the validation errors.
@@ -220,18 +250,20 @@ export default async function handler(request: Request): Promise<Response> {
     try {
       const candidate = await callModel(payload, attempt === 0 ? undefined : lastError)
       const parsed = narrativeReportSchema.safeParse(candidate)
-      if (parsed.success) return json(parsed.data satisfies NarrativeReport)
+      if (parsed.success) return json(res, parsed.data satisfies NarrativeReport)
       lastError = parsed.error.issues
         .map((i) => `${i.path.join('.')}: ${i.message}`)
         .slice(0, 8)
         .join('; ')
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'unknown'
-      if (msg === 'not_configured') return json({ error: 'not_configured' }, 503)
-      if (msg.startsWith('provider_')) return json({ error: 'provider_error', detail: msg }, 502)
+      if (msg === 'not_configured') return json(res, { error: 'not_configured' }, 503)
+      if (msg.startsWith('provider_')) {
+        return json(res, { error: 'provider_error', detail: msg }, 502)
+      }
       lastError = `unparseable output: ${msg.slice(0, 200)}`
     }
   }
 
-  return json({ error: 'generation_failed', detail: lastError }, 502)
+  return json(res, { error: 'generation_failed', detail: lastError }, 502)
 }
