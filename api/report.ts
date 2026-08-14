@@ -17,7 +17,57 @@
  * `vercel dev` from this directory to serve /api/* alongside Vite.
  */
 
-import { narrativeReportSchema, type NarrativeReport } from '../src/lib/llm/schema'
+import { z } from 'zod'
+
+/*
+ * The report schema is inlined here on purpose. Vercel compiles each api/*
+ * file standalone and runs it as raw Node ESM — a relative import into src/
+ * (extensionless or not) fails at runtime with ERR_MODULE_NOT_FOUND because
+ * that file never lands in the function bundle. Keep this in sync with
+ * src/lib/llm/schema.ts, which remains the source of truth for the client.
+ */
+
+const SECTION_KEYS = [
+  'diagnosis',
+  'selfVsReality',
+  'dialect',
+  'historicalMoments',
+  'rivalries',
+  'unsaid',
+  'subtext',
+  'hardTruths',
+  'reaction',
+  'verdict',
+] as const
+
+const reportQuoteSchema = z.object({
+  sender: z.string(),
+  text: z.string(),
+  timestamp: z.number().optional(),
+})
+
+const reportItemSchema = z.object({
+  term: z.string(),
+  definition: z.string(),
+})
+
+const reportSectionSchema = z.object({
+  key: z.enum(SECTION_KEYS),
+  title: z.string(),
+  glyph: z.string().max(8),
+  paragraphs: z.array(z.string()).default([]),
+  quotes: z.array(reportQuoteSchema).max(6).optional(),
+  items: z.array(reportItemSchema).max(8).optional(),
+})
+
+const narrativeReportSchema = z.object({
+  headline: z.string(),
+  subhead: z.string(),
+  sections: z.array(reportSectionSchema).min(4).max(12),
+  signoff: z.string(),
+})
+
+type NarrativeReport = z.infer<typeof narrativeReportSchema>
 
 const MAX_BODY_BYTES = 100 * 1024
 const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash'
