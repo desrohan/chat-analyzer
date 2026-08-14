@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { ArrowRight, BookOpen, Lock } from 'lucide-react'
 import type { ChatContext, Conversation } from '@/types'
-import { ingestFiles } from '@/lib/parse/ingest'
+import type { IngestProgress } from '@/lib/parse/ingest'
+import { ingestFilesInWorker } from '@/lib/parse/ingestClient'
 import { generateDemoConversation, generateDemoGroup } from '@/lib/demo'
 import Dropzone from '@/components/Dropzone'
 import GuideDialog from '@/components/GuideDialog'
+import SessionSetup from '@/components/SessionSetup'
 import ContextPicker from '@/components/ContextPicker'
 import Dashboard from '@/components/dashboard/Dashboard'
 import '../App.css'
@@ -26,21 +28,25 @@ const FEATURES: [string, string][] = [
 
 export default function Home() {
   const [loaded, setLoaded] = useState<LoadedState | null>(null)
+  const [session, setSession] = useState<Conversation[] | null>(null)
   const [chatContext, setChatContext] = useState<ChatContext | null>(null)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<IngestProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
 
   async function handleFiles(files: FileList) {
     setBusy(true)
     setError(null)
+    setProgress(null)
     try {
-      const result = await ingestFiles(files)
+      const result = await ingestFilesInWorker(Array.from(files), setProgress)
       setLoaded(result)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not parse those files.')
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -49,15 +55,16 @@ export default function Home() {
     setLoaded({ conversations: [generateDemoConversation(), generateDemoGroup()], warnings: [] })
   }
 
-  if (loaded && chatContext) {
+  if (loaded && session && chatContext) {
     return (
       <>
         <Dashboard
-          conversations={loaded.conversations}
+          conversations={session}
           warnings={loaded.warnings}
           initialContext={chatContext}
           onReset={() => {
             setLoaded(null)
+            setSession(null)
             setChatContext(null)
           }}
           onOpenGuide={() => setGuideOpen(true)}
@@ -67,11 +74,21 @@ export default function Home() {
     )
   }
 
-  if (loaded) {
+  if (loaded && session) {
     return (
       <ContextPicker
-        participantCount={loaded.conversations[0]?.participants.length ?? 2}
+        participantCount={session[0]?.participants.length ?? 2}
         onSelect={setChatContext}
+        onBack={() => setSession(null)}
+      />
+    )
+  }
+
+  if (loaded) {
+    return (
+      <SessionSetup
+        conversations={loaded.conversations}
+        onContinue={setSession}
         onBack={() => setLoaded(null)}
       />
     )
@@ -102,7 +119,7 @@ export default function Home() {
           </p>
 
           <div className="mx-auto mt-10 max-w-2xl">
-            <Dropzone busy={busy} onFiles={handleFiles} />
+            <Dropzone busy={busy} progress={progress} onFiles={handleFiles} />
             {error && (
               <p className="mt-3 rounded-xl border border-[#d95555]/25 bg-[#d95555]/10 px-4 py-3 text-left text-sm leading-relaxed text-[#f0a8a8]">
                 {error}

@@ -16,12 +16,11 @@ import {
   Scale,
   Smile,
 } from 'lucide-react'
-import type { ChatContext, Conversation } from '@/types'
+import type { ChatContext, Conversation, Platform } from '@/types'
 import { computeAnalysis } from '@/lib/metrics'
 import { computeInsights } from '@/lib/insights'
 import { generatePdfReport } from '@/lib/pdf/report'
 import type { NarrativeReport } from '@/lib/llm/schema'
-import { defaultContextFor } from '@/lib/chatContext'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CompatibilitySection } from '@/components/dashboard/Compatibility'
 import { ReportSection } from '@/components/dashboard/ReportSection'
@@ -86,6 +85,12 @@ const RANGE_LABELS: Record<RangeKey, string> = {
   '30': 'Last 30 days',
 }
 
+const PLATFORM_BADGE: Record<Platform, string> = {
+  instagram: 'IG',
+  whatsapp: 'WA',
+  merged: 'IG+WA',
+}
+
 export default function Dashboard({
   conversations,
   warnings,
@@ -102,15 +107,13 @@ export default function Dashboard({
   const [convId, setConvId] = useState(conversations[0].id)
   const [range, setRange] = useState<RangeKey>('all')
   const [exporting, setExporting] = useState(false)
-  // per-conversation chat context + generated narrative; consent is session-wide
-  const [contexts, setContexts] = useState<Record<string, ChatContext>>({})
+  // relationship type is session-wide: switching conversations keeps it
+  const [chatContext, setChatContext] = useState<ChatContext>(initialContext)
+  // per-conversation generated narrative; consent is session-wide
   const [reports, setReports] = useState<Record<string, NarrativeReport>>({})
   const [reportConsent, setReportConsent] = useState(false)
 
   const conv = conversations.find((c) => c.id === convId) ?? conversations[0]
-  const chatContext =
-    contexts[conv.id] ??
-    (conv.id === conversations[0].id ? initialContext : defaultContextFor(conv.participants.length))
   const narrative = reports[conv.id] ?? null
 
   const filtered = useMemo(() => {
@@ -188,7 +191,12 @@ export default function Dashboard({
               <SelectContent className="border-white/[0.09] bg-[#17171f] text-[#f2f2f5]">
                 {conversations.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
-                    {c.title} ({c.messages.length.toLocaleString()})
+                    <span className="flex items-center gap-2">
+                      <span>{c.title} ({c.messages.length.toLocaleString()})</span>
+                      <span className="rounded-full bg-white/[0.08] px-1.5 py-px text-[9px] font-medium uppercase tracking-wide text-[#a1a1ab]">
+                        {PLATFORM_BADGE[c.platform]}
+                      </span>
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -233,7 +241,7 @@ export default function Dashboard({
             analysis={analysis}
             insights={insights}
             chatContext={chatContext}
-            onChatContextChange={(ctx) => setContexts((m) => ({ ...m, [conv.id]: ctx }))}
+            onChatContextChange={setChatContext}
             report={narrative}
             onReport={(r) => setReports((m) => ({ ...m, [conv.id]: r }))}
             consent={reportConsent}

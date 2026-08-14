@@ -1,5 +1,6 @@
 import type { Conversation, UnifiedMessage } from '@/types'
 import { fixMojibake } from '@/lib/mojibake'
+import { dedupeMessages } from '@/lib/parse/merge'
 
 /** Loose shapes of Instagram export message JSON (multiple schema versions). */
 interface IgRawMessage {
@@ -71,6 +72,7 @@ export function parseInstagramJson(text: string): {
       type,
       text: content ?? m.share?.share_text,
       duration: m.call_duration,
+      source: 'instagram',
       reactions: m.reactions
         ?.filter((r) => r.reaction && r.actor)
         .map((r) => ({ actor: fixMojibake(r.actor!), emoji: fixMojibake(r.reaction!) })),
@@ -96,8 +98,9 @@ export function buildInstagramConversation(
     if (parsed.participants.length > participants.length)
       participants = parsed.participants
   }
-  all.sort((a, b) => a.timestamp - b.timestamp)
-  const senders = new Set(all.map((m) => m.sender))
+  // chunks can overlap (date-range-split exports) — dedupe before sorting
+  const messages = dedupeMessages(all)
+  const senders = new Set(messages.map((m) => m.sender))
   for (const s of senders) if (!participants.includes(s)) participants.push(s)
-  return { id, title, platform: 'instagram', participants, messages: all }
+  return { id, title, platform: 'instagram', participants, messages }
 }

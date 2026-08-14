@@ -31,6 +31,8 @@ export interface SampledExcerpt {
 export interface ReportPayload {
   chatContext: ChatContext
   platform: Platform
+  /** the platforms mixed into a merged conversation (platform === 'merged') */
+  combinedPlatforms?: Platform[]
   conversationTitle: string
   participants: { name: string; stats: PersonStats }[]
   totals: {
@@ -222,6 +224,13 @@ export function buildReportPayload(
   return {
     chatContext,
     platform: conv.platform,
+    ...(conv.platform === 'merged'
+      ? {
+          combinedPlatforms: [
+            ...new Set(msgs.map((m) => m.source).filter((s): s is Platform => !!s)),
+          ],
+        }
+      : {}),
     conversationTitle: conv.title,
     participants: a.people.map((p) => ({ name: p.name, stats: p })),
     totals: {

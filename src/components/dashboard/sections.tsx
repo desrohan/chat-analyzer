@@ -1,6 +1,4 @@
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -224,17 +222,18 @@ export function StreaksSection({ a }: { a: Analysis }) {
 /* ------------------------------------------------------------------ */
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-export function ActivitySection({ a, people }: { a: Analysis; people: string[] }) {
-  const series =
-    a.daily.length > 400
-      ? a.daily.filter((_, i) => i % Math.ceil(a.daily.length / 400) === 0)
-      : a.daily
+/** "2024-01" → "Jan 24" */
+function shortMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(y, m - 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+}
 
+export function ActivitySection({ a, people }: { a: Analysis; people: string[] }) {
   return (
     <Section
       id="activity"
       title="Activity"
-      subtitle="When the conversation actually happens. The trend shows daily volume stacked per person; the heatmap maps hour against weekday."
+      subtitle="When the conversation actually happens. The trend shows monthly message volume per person; the heatmap maps hour against weekday."
     >
       <Card>
         <div className="mb-2 flex flex-wrap items-center gap-3">
@@ -245,36 +244,20 @@ export function ActivitySection({ a, people }: { a: Analysis; people: string[] }
             ))}
           </span>
         </div>
-        {series.length > 1 ? (
+        {a.volumeTrend.length > 1 ? (
           <ResponsiveContainer width="100%" height={240}>
-            <AreaChart data={series}>
-              <defs>
-                {people.map((_, i) => (
-                  <linearGradient key={i} id={`grad-${i}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={personColor(i)} stopOpacity={0.45} />
-                    <stop offset="100%" stopColor={personColor(i)} stopOpacity={0.03} />
-                  </linearGradient>
-                ))}
-              </defs>
+            <LineChart data={a.volumeTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
-              <XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={60} />
+              <XAxis dataKey="month" tickLine={false} axisLine={false} minTickGap={40} tickFormatter={shortMonth} />
               <YAxis tickLine={false} axisLine={false} width={32} />
               <Tooltip {...tooltipStyle} />
               {people.map((n, i) => (
-                <Area
-                  key={n}
-                  type="monotone"
-                  dataKey={n}
-                  stroke={personColor(i)}
-                  fill={`url(#grad-${i})`}
-                  strokeWidth={1.6}
-                  stackId="1"
-                />
+                <Line key={n} type="monotone" dataKey={n} stroke={personColor(i)} strokeWidth={2} dot={false} />
               ))}
-            </AreaChart>
+            </LineChart>
           </ResponsiveContainer>
         ) : (
-          <p className="py-8 text-center text-sm text-[#63636e]">Not enough days of data for a trend yet.</p>
+          <p className="py-8 text-center text-sm text-[#63636e]">Not enough months of data for a trend yet.</p>
         )}
       </Card>
 

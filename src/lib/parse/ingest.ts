@@ -22,7 +22,9 @@ async function filesFromZip(file: File): Promise<{ files: VirtualFile[]; warning
     const entries = await reader.getEntries()
     for (const e of entries) {
       if (e.directory) continue
-      const path = e.filename
+      // prefix with the archive name so paths (and derived ids) stay unique
+      // when several zips are dropped at once
+      const path = `${file.name}/${e.filename}`
       const lower = path.toLowerCase()
       if (IG_MSG_RE.test(lower) || lower.endsWith('.txt')) {
         files.push({
@@ -77,29 +79,61 @@ function niceTitle(dir: string, platform: string): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
 }
 
-/**
- * Main entry: takes dropped files (ZIP, raw JSON/TXT, or folder contents)
- * and returns normalized conversations. Detection is by content, not filename.
- */
-export async function ingestFiles(input: FileList | File[]): Promise<IngestResult> {
-  const warnings: string[] = []
-  const first = Array.from(input).find((f) => f.name.toLowerCase().endsWith('.zip'))
+/** Progress posted while ingesting (worker → UI). */
+export interface IngestProgress {
+  phase: 'zip' | 'scan' | 'parse'
+  current: number
+  total: number
+  label: string
+}
 
-  let virtuals: VirtualFile[]
-  if (first && Array.from(input).length === 1) {
-    const z = await filesFromZip(first)
-    virtuals = z.files
-    warnings.push(...z.warnings)
-  } else {
-    virtuals = filesFromList(input)
+/**
+ * Main entry: takes dropped files (ZIPs, raw JSON/TXT, or folder contents)
+ * and returns normalized conversations. Detection is by content, not filename.
+ * Every ZIP in the input is opened and its message files unioned with any
+ * loose files, so multi-zip exports parse in one pass.
+ */
+export async function ingestFiles(
+  input: FileList | File[],
+  onProgress?: (p: IngestProgress) => void,
+): Promise<IngestResult> {
+  const warnings: string[] = []
+  const dropped = Array.from(input)
+  const zips = dropped.filter((f) => f.name.toLowerCase().endsWith('.zip'))
+  const loose = dropped.filter((f) => !f.name.toLowerCase().endsWith('.zip'))
+
+  const virtuals: VirtualFile[] = []
+  let zipIdx = 0
+  for (const zip of zips) {
+    onProgress?.({
+      phase: 'zip',
+      current: ++zipIdx,
+      total: zips.length,
+      label: `Opening ${zip.name}`,
+    })
+    try {
+      const z = await filesFromZip(zip)
+      virtuals.push(...z.files)
+      warnings.push(...z.warnings)
+    } catch {
+      warnings.push(`Could not open "${zip.name}" as a ZIP archive.`)
+    }
   }
+  virtuals.push(...filesFromList(loose))
 
   // Classify each candidate file by sniffing its content.
   const igCandidates: VirtualFile[] = []
   const waFiles: { file: VirtualFile; text: string }[] = []
   const rejected: string[] = []
 
+  let scanIdx = 0
   for (const f of virtuals) {
+    onProgress?.({
+      phase: 'scan',
+      current: ++scanIdx,
+      total: virtuals.length,
+      label: f.name,
+    })
     const lower = f.name.toLowerCase()
     const isJson = lower.endsWith('.json')
     const isTxt = lower.endsWith('.txt')
@@ -127,14 +161,23 @@ export async function ingestFiles(input: FileList | File[]): Promise<IngestResul
   const conversations: Conversation[] = []
 
   // Instagram: group chunks per thread folder.
+  const totalConvs = (igCandidates.length > 0 ? groupInstagramChunks(igCandidates).size : 0) + waFiles.length
+  let parseIdx = 0
   if (igCandidates.length > 0) {
     const groups = groupInstagramChunks(igCandidates)
-    let idx = 0
     for (const [dir, files] of groups) {
+      onProgress?.({
+        phase: 'parse',
+        current: ++parseIdx,
+        total: totalConvs,
+        label: niceTitle(dir, 'Instagram'),
+      })
       try {
-        const texts = await Promise.all(files.map((f) => f.text()))
+        // sequential reads keep peak memory down on multi-GB exports
+        const texts: string[] = []
+        for (const f of files) texts.push(await f.text())
         const conv = buildInstagramConversation(
-          `ig-${idx++}`,
+          `ig-${dir}`,
           niceTitle(dir, 'Instagram'),
           texts,
         )
@@ -147,6 +190,12 @@ export async function ingestFiles(input: FileList | File[]): Promise<IngestResul
 
   // WhatsApp: one conversation per txt file.
   for (const { file, text } of waFiles) {
+    onProgress?.({
+      phase: 'parse',
+      current: ++parseIdx,
+      total: totalConvs,
+      label: file.name,
+    })
     try {
       const title = file.name
         .replace(/^whatsapp chat with /i, '')

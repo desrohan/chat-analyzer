@@ -166,6 +166,7 @@ export function parseWhatsAppTxt(id: string, title: string, text: string): {
       timestamp: p.timestamp,
       type,
       text: isMedia ? undefined : p.body,
+      source: 'whatsapp',
     })
   }
 

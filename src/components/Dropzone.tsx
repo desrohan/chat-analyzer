@@ -1,16 +1,29 @@
 import { useRef, useState } from 'react'
-import { FolderOpen, Loader2, UploadCloud } from 'lucide-react'
+import { FolderOpen, UploadCloud } from 'lucide-react'
+import type { IngestProgress } from '@/lib/parse/ingest'
+import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 
 interface Props {
   busy: boolean
+  progress?: IngestProgress | null
   onFiles: (files: FileList) => void
 }
 
-export default function Dropzone({ busy, onFiles }: Props) {
+const PHASE_LABELS: Record<IngestProgress['phase'], string> = {
+  zip: 'Opening archives',
+  scan: 'Reading message files',
+  parse: 'Parsing conversations',
+}
+
+export default function Dropzone({ busy, progress, onFiles }: Props) {
   const [active, setActive] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
+  const pct =
+    progress && progress.total > 0
+      ? Math.round((progress.current / progress.total) * 100)
+      : 0
 
   return (
     <div
@@ -31,20 +44,28 @@ export default function Dropzone({ busy, onFiles }: Props) {
       )}
       style={{ borderStyle: 'dashed', borderWidth: 1.5 }}
     >
-      {busy ? (
-        <Loader2 className="h-7 w-7 animate-spin text-[#8b7cf5]" strokeWidth={1.75} />
-      ) : (
+      {!busy && (
         <UploadCloud className="h-7 w-7 text-[#8b7cf5]" strokeWidth={1.5} />
       )}
-      <div>
-        <p className="text-base font-semibold text-[#f2f2f5]">
-          {busy ? 'Parsing your chats' : 'Drop your export here'}
-        </p>
-        <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-[#63636e]">
-          Instagram export .zip, loose message_*.json files, a WhatsApp chat .txt, or a whole folder.
-          Detected automatically, parsed in your browser, never uploaded.
-        </p>
-      </div>
+      {busy ? (
+        <div className="w-full max-w-sm">
+          <p className="text-base font-semibold text-[#f2f2f5]">Parsing your chats</p>
+          <Progress value={progress ? pct : null} className="mt-4 h-1.5 bg-white/[0.08] [&>div]:bg-[#8b7cf5]" />
+          <p className="mt-2 truncate text-xs text-[#63636e]">
+            {progress
+              ? `${PHASE_LABELS[progress.phase]} (${progress.current}/${progress.total}) — ${progress.label}`
+              : 'Getting started…'}
+          </p>
+        </div>
+      ) : (
+        <div>
+          <p className="text-base font-semibold text-[#f2f2f5]">Drop your export here</p>
+          <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-[#63636e]">
+            Instagram export .zip, loose message_*.json files, a WhatsApp chat .txt, or a whole folder.
+            Detected automatically, parsed in your browser, never uploaded.
+          </p>
+        </div>
+      )}
       {!busy && (
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button onClick={() => fileRef.current?.click()} className="btn btn-primary">

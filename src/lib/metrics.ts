@@ -75,6 +75,8 @@ export interface Analysis {
   }
   doubleTextTimeline: { month: string; [person: string]: number | string }[]
   replyTrend: { month: string; [person: string]: number | string }[]
+  /** monthly message volume per person */
+  volumeTrend: { month: string; [person: string]: number | string }[]
   sentimentTrend: { month: string; [person: string]: number | string }[]
   sentimentWords: {
     person: string
@@ -157,6 +159,7 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
   const wordCounts = new Map<string, Map<string, number>>()
   const linkDomains = new Map<string, number>()
   const doubleTextByMonth = new Map<string, Map<string, number>>()
+  const volumeByMonth = new Map<string, Map<string, number>>()
   const monthOf = (ts: number) => fmtMonth(ts)
   const dayOf = (ts: number) => fmtDay(ts)
 
@@ -175,6 +178,10 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
     if (!dailyMap.has(day)) dailyMap.set(day, new Map())
     const dm = dailyMap.get(day)!
     dm.set(m.sender, (dm.get(m.sender) ?? 0) + 1)
+    const volMonth = monthOf(m.timestamp)
+    if (!volumeByMonth.has(volMonth)) volumeByMonth.set(volMonth, new Map())
+    const vm = volumeByMonth.get(volMonth)!
+    vm.set(m.sender, (vm.get(m.sender) ?? 0) + 1)
 
     // heatmap (Mon=0)
     const d = new Date(m.timestamp)
@@ -417,6 +424,12 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
     }
     return row
   })
+  const volumeTrend = months.map((mo) => {
+    const row: { month: string; [k: string]: number | string } = { month: mo }
+    const vm = volumeByMonth.get(mo)
+    for (const n of peopleNames) row[n] = vm?.get(n) ?? 0
+    return row
+  })
   const sentimentTrend = months.map((mo) => {
     const row: { month: string; [k: string]: number | string } = { month: mo }
     const sm = sentimentByMonth.get(mo)
@@ -510,6 +523,7 @@ export function computeAnalysis(allMessages: UnifiedMessage[]): Analysis {
     },
     doubleTextTimeline,
     replyTrend,
+    volumeTrend,
     sentimentTrend,
     sentimentWords,
     topLinks: [...linkDomains.entries()]

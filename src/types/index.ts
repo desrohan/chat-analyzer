@@ -1,4 +1,4 @@
-export type Platform = 'instagram' | 'whatsapp'
+export type Platform = 'instagram' | 'whatsapp' | 'merged'
 
 /** What kind of relationship this chat represents — tunes the AI narrative report. */
 export type ChatContext =
@@ -32,6 +32,8 @@ export interface UnifiedMessage {
   reactions?: Reaction[]
   /** for calls: seconds */
   duration?: number
+  /** platform that produced this message (set by the parsers) */
+  source?: Platform
 }
 
 export interface Conversation {

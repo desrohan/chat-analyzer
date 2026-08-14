@@ -23,21 +23,47 @@ function apiDevPlugin(): Plugin {
         void (async () => {
           try {
             const { default: handler } = (await server.ssrLoadModule('/api/report.ts')) as {
-              default: (request: Request) => Promise<Response>
+              default: (
+                req: {
+                  method?: string
+                  headers: Record<string, string | string[] | undefined>
+                  body?: unknown
+                },
+                res: {
+                  setHeader(name: string, value: string): unknown
+                  status(code: number): unknown
+                  json(body: unknown): unknown
+                },
+              ) => Promise<unknown>
             }
             const chunks: Buffer[] = []
             for await (const chunk of req as Connect.IncomingMessage) {
               chunks.push(chunk as Buffer)
             }
-            const request = new Request(`http://localhost${req.url ?? '/api/report'}`, {
-              method: req.method ?? 'GET',
-              headers: { 'content-type': req.headers['content-type'] ?? 'application/json' },
-              body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks),
-            })
-            const response = await handler(request)
-            res.statusCode = response.status
-            response.headers.forEach((value, key) => res.setHeader(key, value))
-            res.end(Buffer.from(await response.arrayBuffer()))
+            // mimic Vercel's Node runtime: JSON bodies arrive pre-parsed
+            const raw = Buffer.concat(chunks).toString('utf8')
+            let body: unknown = raw || undefined
+            if (raw && (req.headers['content-type'] ?? '').includes('application/json')) {
+              try {
+                body = JSON.parse(raw)
+              } catch {
+                body = raw
+              }
+            }
+            await handler(
+              { method: req.method, headers: req.headers, body },
+              {
+                setHeader: (name, value) => res.setHeader(name, value),
+                status(code) {
+                  res.statusCode = code
+                  return this
+                },
+                json(payload) {
+                  res.setHeader('content-type', 'application/json')
+                  res.end(JSON.stringify(payload))
+                },
+              },
+            )
           } catch (e) {
             res.statusCode = 500
             res.setHeader('content-type', 'application/json')

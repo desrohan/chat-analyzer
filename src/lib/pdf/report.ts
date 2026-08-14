@@ -1,8 +1,10 @@
 import { jsPDF } from 'jspdf'
+import type { Platform } from '@/types'
 import type { Analysis } from '@/lib/metrics'
 import { fmtDuration } from '@/lib/metrics'
 import type { RelationshipInsights } from '@/lib/insights'
 import type { NarrativeReport } from '@/lib/llm/schema'
+import { platformLabel } from '@/lib/parse/merge'
 import { PERSON_COLORS } from '@/components/dashboard/cards'
 
 /**
@@ -680,7 +682,7 @@ export function generatePdfReport(opts: {
   a: Analysis
   insights: RelationshipInsights
   conversationTitle: string
-  platform: string
+  platform: Platform
   rangeLabel: string
   narrative?: NarrativeReport
 }) {
@@ -702,7 +704,7 @@ export function generatePdfReport(opts: {
   r.doc.setFont('helvetica', 'normal')
   r.doc.setFontSize(9.5)
   r.doc.setTextColor(...hexToRgb(MUTED))
-  const platformName = platform === 'whatsapp' ? 'WhatsApp' : 'Instagram'
+  const platformName = platformLabel(platform)
   r.doc.text(
     sanitize(`${platformName} · ${rangeLabel} · Generated ${new Date().toLocaleDateString('en-US', {
       day: 'numeric',
@@ -801,21 +803,23 @@ export function generatePdfReport(opts: {
   /* ----- activity trend ----- */
   r.h1('Message volume over time')
   r.explainer(
-    'Daily message counts, stacked per person. Peaks are your busiest days; flat valleys are quiet periods. Look for whether the overall level rises, falls, or stays steady over the months.',
+    'Messages per month, one line per person. Peaks are your busiest months; dips are quiet periods. Look for whether the overall level rises, falls, or stays steady — and whether one person’s line pulls away from the other’s.',
   )
   {
-    const maxPts = 120
-    const stride = Math.max(1, Math.ceil(a.daily.length / maxPts))
-    const daily = a.daily.filter((_, i) => i % stride === 0)
-    r.stackedArea(
-      daily.map((d) => d.day.slice(2)),
-      people.map((n) => ({
-        name: n,
-        color: pColor(n),
-        values: daily.map((d) => (d[n] as number) ?? 0),
-      })),
-      { h: 58 },
-    )
+    const months = a.volumeTrend.map((t) => t.month)
+    if (months.length > 1) {
+      r.lines(
+        months,
+        people.map((n) => ({
+          name: n,
+          color: pColor(n),
+          values: a.volumeTrend.map((t) => (t[n] as number) ?? 0),
+        })),
+        { h: 58 },
+      )
+    } else {
+      r.body('Not enough months of data for a trend yet.', { color: MUTED })
+    }
   }
   r.y += 4
 
