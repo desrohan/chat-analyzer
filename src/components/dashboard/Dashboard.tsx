@@ -20,6 +20,7 @@ import type { ChatContext, Conversation, Platform } from '@/types'
 import { computeAnalysis } from '@/lib/metrics'
 import { computeInsights } from '@/lib/insights'
 import { generatePdfReport } from '@/lib/pdf/report'
+import { track } from '@/lib/analytics'
 import type { NarrativeReport } from '@/lib/llm/schema'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CompatibilitySection } from '@/components/dashboard/Compatibility'
@@ -139,6 +140,7 @@ export default function Dashboard({
         rangeLabel: RANGE_LABELS[range],
         narrative: narrative ?? undefined,
       })
+      track('pdf_downloaded', { platform: conv.platform, has_narrative: narrative != null })
     } finally {
       setExporting(false)
     }

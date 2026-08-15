@@ -7,6 +7,7 @@ import { buildReportPayload } from '@/lib/llm/payload'
 import { NarrativeReportError, generateNarrativeReport } from '@/lib/llm/client'
 import type { NarrativeReport, NarrativeSection } from '@/lib/llm/schema'
 import { CONTEXT_OPTIONS } from '@/lib/chatContext'
+import { track } from '@/lib/analytics'
 import { personColor } from '@/components/dashboard/cards'
 import {
   AlertDialog,
@@ -216,10 +217,13 @@ export function ReportSection({
       if (runId.current !== id) return
       onReport(result)
       setPhase('idle')
+      track('report_generated', { chat_context: chatContext })
     } catch (e) {
       if (runId.current !== id) return
-      setErrorKind(e instanceof NarrativeReportError ? e.kind : 'failed')
+      const kind = e instanceof NarrativeReportError ? e.kind : 'failed'
+      setErrorKind(kind)
       setPhase('error')
+      track('report_failed', { chat_context: chatContext, kind })
     }
   }
 

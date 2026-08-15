@@ -4,6 +4,7 @@ import type { ChatContext, Conversation } from '@/types'
 import type { IngestProgress } from '@/lib/parse/ingest'
 import { ingestFilesInWorker } from '@/lib/parse/ingestClient'
 import { generateDemoConversation, generateDemoGroup } from '@/lib/demo'
+import { messageCountBucket, track } from '@/lib/analytics'
 import Dropzone from '@/components/Dropzone'
 import GuideDialog from '@/components/GuideDialog'
 import SessionSetup from '@/components/SessionSetup'
@@ -88,7 +89,16 @@ export default function Home() {
     return (
       <SessionSetup
         conversations={loaded.conversations}
-        onContinue={setSession}
+        onContinue={(convs) => {
+          for (const c of convs) {
+            track('chat_analyzed', {
+              platform: c.platform,
+              message_count: messageCountBucket(c.messages.length),
+              participants: c.participants.length,
+            })
+          }
+          setSession(convs)
+        }}
         onBack={() => setLoaded(null)}
       />
     )
@@ -110,6 +120,9 @@ export default function Home() {
       <main className="mx-auto max-w-5xl px-4">
         {/* hero: headline max 2 lines, subtext max 20 words, one primary action */}
         <section className="pt-16 text-center sm:pt-20">
+          <p className="mx-auto mb-6 w-fit rounded-full border border-[#8b7cf5]/30 bg-[#8b7cf5]/10 px-4 py-1.5 text-xs font-medium text-[#c7bdfc]">
+            Free during beta — AI reports launch at ₹299 on Aug 23
+          </p>
           <h1 className="mx-auto max-w-3xl text-balance text-4xl font-bold leading-[1.08] tracking-[-0.02em] text-[#f2f2f5] sm:text-5xl">
             Your chats, turned into honest statistics
           </h1>

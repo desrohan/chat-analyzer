@@ -12,6 +12,7 @@
  * Env:
  *   GEMINI_API_KEY  (required; 503 "not_configured" when absent)
  *   GEMINI_MODEL    (optional, default gemini-2.5-flash)
+ *   AI_REPORTS_DISABLED  (optional kill switch; any value → 503 "disabled")
  *
  * Local dev: copy `.env.example` to `.env`, add your key, and run
  * `vercel dev` from this directory to serve /api/* alongside Vite.
@@ -218,6 +219,9 @@ export default async function handler(
   res: VercelResponse,
 ): Promise<unknown> {
   if (req.method !== 'POST') return json(res, { error: 'method_not_allowed' }, 405)
+
+  // Kill switch — one env toggle stops all LLM spend (beta has no generation cap).
+  if (process.env.AI_REPORTS_DISABLED) return json(res, { error: 'disabled' }, 503)
 
   if (!process.env.GEMINI_API_KEY) return json(res, { error: 'not_configured' }, 503)
 
