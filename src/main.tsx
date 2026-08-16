@@ -5,6 +5,7 @@ import '@fontsource-variable/outfit'
 import '@fontsource-variable/newsreader'
 import '@fontsource-variable/newsreader/opsz-italic.css'
 import './index.css'
+import { Analytics } from '@vercel/analytics/react'
 import App from './App.tsx'
 import { initAnalytics } from './lib/analytics'
 
@@ -14,6 +15,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <App />
+      <Analytics />
     </BrowserRouter>
   </StrictMode>,
 )
