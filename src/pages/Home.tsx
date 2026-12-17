@@ -32,6 +32,7 @@ const STEPS: [string, string][] = [
 
 const FEATURES: [string, string][] = [
   ['The Report (AI narrative)', 'An optional AI-written story of your chat: the diagnosis, historical moments, rivalries, the unsaid, and a verdict. Opt-in; sends sampled excerpts to our server.'],
+  ['Ask your chat', 'Ask anything: what to get them for their birthday, where to go on a trip, why you always text first. Your device searches the whole chat and sends only the messages that match. Opt-in.'],
   ['Streaks and silences', 'Consecutive-day runs, the gaps between them, and who broke each gap.'],
   ['Reply-speed science', 'Median response time per person, and how it drifts month to month.'],
   ['Double texting', 'Who follows up before getting a reply, counted and plotted over time.'],
@@ -45,8 +46,8 @@ const FEATURES: [string, string][] = [
 const SECURITY: [typeof HardDrive, string, string][] = [
   [HardDrive, 'Analyzed on your device', 'Parsing and every statistic run in your browser. For the analytics dashboard, your messages never touch a server.'],
   [EyeOff, 'No accounts, no profiles', 'No sign-up, no email, no password. There is no account to hack because there is no account.'],
-  [Lock, 'Nothing stored', 'Close the tab and your chat is gone. We keep no copy of your messages, on any server, anywhere.'],
-  [Sparkles, 'The AI report is opt-in', 'Only if you ask for it, a few hundred sampled excerpts go to our AI provider, held in memory for the request and never stored.'],
+  [Lock, 'Nothing stored on our side', 'We keep no copy of your messages, on any server, anywhere. Ask saves its search index only in your own browser, and you can clear it.'],
+  [Sparkles, 'AI features are opt-in', 'Only if you ask for the report or a question, a limited set of messages goes to our AI provider, held in memory for the request and never stored.'],
 ]
 
 const FAQS: [string, string][] = [
@@ -55,6 +56,7 @@ const FAQS: [string, string][] = [
   ['Where do I get my chat export?', 'For Instagram: Accounts Center, then "Download your information", choose JSON. For WhatsApp: open the chat, tap the name, then "Export chat". The in-app guide has the full walkthrough for both.'],
   ['Which platforms are supported?', 'Instagram and WhatsApp exports, as a ZIP, loose message files, or a whole folder. Group chats and one-to-one chats both work.'],
   ['What does the AI report actually do?', 'It reads your computed stats plus a few hundred sampled messages and writes a narrative: the dynamic between you, the moments that mattered, the patterns nobody says out loud, and a verdict.'],
+  ['How does Ask your chat work?', 'A small model downloads once and reads your chat inside your browser, so it can find messages by meaning, not just exact words. When you ask something, it picks the messages that matter and only those go to the AI. Reading takes a minute or two for most chats, and keyword search works while it runs.'],
   ['What changes on Aug 23?', 'The beta ends and the AI report becomes a paid feature. Everything else, the full analytics dashboard, stays free.'],
 ]
 

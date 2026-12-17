@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Link2,
   Loader2,
+  MessageCircleQuestion,
   MessageSquareText,
   Newspaper,
   Scale,
@@ -25,6 +26,8 @@ import type { NarrativeReport } from '@/lib/llm/schema'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CompatibilitySection } from '@/components/dashboard/Compatibility'
 import { ReportSection } from '@/components/dashboard/ReportSection'
+import { AskSection, type AskTurnState } from '@/components/dashboard/ask/AskSection'
+import { askAvailable } from '@/lib/ask/client'
 import {
   ActivitySection,
   EmojisSection,
@@ -45,6 +48,7 @@ const NAV = [
     group: null,
     items: [
       { id: 'report', label: 'The Report', icon: Newspaper },
+      { id: 'ask', label: 'Ask your chat', icon: MessageCircleQuestion },
       { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     ],
   },
@@ -113,6 +117,17 @@ export default function Dashboard({
   // per-conversation generated narrative; consent is session-wide
   const [reports, setReports] = useState<Record<string, NarrativeReport>>({})
   const [reportConsent, setReportConsent] = useState(false)
+  // Ask: per-conversation threads, session-wide consent, hidden when the endpoint is off
+  const [askThreads, setAskThreads] = useState<Record<string, AskTurnState[]>>({})
+  const [askConsent, setAskConsent] = useState(false)
+  const [askOn, setAskOn] = useState(false)
+  useEffect(() => {
+    let live = true
+    void askAvailable().then((ok) => live && setAskOn(ok))
+    return () => {
+      live = false
+    }
+  }, [])
 
   const conv = conversations.find((c) => c.id === convId) ?? conversations[0]
   const narrative = reports[conv.id] ?? null
@@ -163,7 +178,7 @@ export default function Dashboard({
                 </p>
               )}
               <div className="space-y-0.5">
-                {g.items.map((item) => (
+                {g.items.filter((item) => item.id !== 'ask' || askOn).map((item) => (
                   <a key={item.id} href={`#${item.id}`} className="nav-link">
                     <item.icon className="h-3.5 w-3.5" strokeWidth={1.75} />
                     {item.label}
@@ -249,6 +264,16 @@ export default function Dashboard({
             consent={reportConsent}
             onConsent={() => setReportConsent(true)}
           />
+          {askOn && (
+            <AskSection
+              conv={conv}
+              chatContext={chatContext}
+              turns={askThreads[conv.id] ?? []}
+              onTurns={(fn) => setAskThreads((m) => ({ ...m, [conv.id]: fn(m[conv.id] ?? []) }))}
+              consent={askConsent}
+              onConsent={() => setAskConsent(true)}
+            />
+          )}
           <OverviewSection a={analysis} />
           <CompatibilitySection insights={insights} />
           <RatiosSection a={analysis} />

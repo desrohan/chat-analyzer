@@ -8,6 +8,7 @@ const SECTIONS: [string, string[]][] = [
     [
       'Your chat export is parsed and analyzed entirely in your browser. For the analytics dashboard, your messages never leave your device and are never sent to any server.',
       'If you choose to generate the optional AI narrative report, a small sample of message excerpts is sent to our server, forwarded to our AI provider to write the report, held in memory for that request only, and never stored.',
+      'If you ask a question in "Ask your chat", your browser searches the chat itself and sends only the messages that match your question (up to about 160) plus your chat statistics, handled the same way: held in memory for that request only, never stored.',
       'We store no messages, no chat exports, and no reports. There are no accounts.',
     ],
   ],
@@ -16,12 +17,14 @@ const SECTIONS: [string, string[]][] = [
     [
       'Everything you drop into the app: Instagram export ZIPs, message JSON files, WhatsApp chat text files, and every statistic computed from them. Parsing runs in a Web Worker inside your browser.',
       'Your chat data may be kept in your browser\'s local storage (IndexedDB) so your session survives a refresh. It never syncs anywhere. Clearing your browser data removes it completely.',
+      'Ask your chat: a small language model downloaded once from the Hugging Face Hub reads your chat inside your browser to make it searchable by meaning. The result, a list of numbers per stretch of chat (no message text, no names), is saved in IndexedDB so reopening the same chat is instant. It expires after 30 days, and "Forget saved reading" removes it at any time.',
     ],
   ],
   [
     'What leaves your device',
     [
       'AI report (optional, off by default): if you ask for the narrative report, we send computed statistics plus a few hundred sampled message excerpts to our server, which forwards them to Google\'s Gemini API to write the report. The payload is held in memory for the duration of the request and is never written to disk, a database, or logs.',
+      'Ask your chat (optional): when you send a question, we send the question, your chat statistics, and the messages your browser matched to it (up to about 160) to our server, which forwards them to Google\'s Gemini API to write the answer. Like the report, the payload is held in memory for the request only and never written to disk, a database, or logs.',
       'Product analytics: we use PostHog (US cloud) to count product usage, such as page views, session length, and events like "a chat was analyzed" or "a report was generated". These events carry coarse metadata only (platform, approximate message-count bucket, participant count). They never include message text, names, or any chat content.',
     ],
   ],
@@ -35,15 +38,16 @@ const SECTIONS: [string, string[]][] = [
   [
     'Third parties',
     [
-      'Google Gemini API writes the AI report from the sampled excerpts, only when you request it.',
+      'Google Gemini API writes the AI report from the sampled excerpts, and answers Ask questions from the matched messages, only when you request it.',
+      'Hugging Face hosts the reading model your browser downloads for Ask. Only the model files are downloaded; nothing about your chat is sent.',
       'PostHog provides product analytics as described above.',
-      'Vercel hosts the site and the report endpoint.',
+      'Vercel hosts the site and the report and Ask endpoints.',
     ],
   ],
   [
     'Your choices',
     [
-      'Use the analytics dashboard without ever touching the AI report and nothing but anonymous product analytics leaves your device.',
+      'Use the analytics dashboard without ever touching the AI report or Ask and nothing but anonymous product analytics leaves your device.',
       'To remove all local data, clear your browser\'s site data. That is the only copy that exists.',
     ],
   ],

@@ -37,7 +37,7 @@ const LOADING_LINES = [
 ]
 
 /** Render the LLM's inline emphasis — **bold**, *italic*, or <b> — as real markup. */
-function RichText({ text }: { text: string }) {
+export function RichText({ text }: { text: string }) {
   const parts = useMemo(() => text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|<b>.*?<\/b>)/g), [text])
   return (
     <>
@@ -66,7 +66,7 @@ function RichText({ text }: { text: string }) {
   )
 }
 
-function QuoteBubble({
+export function QuoteBubble({
   sender,
   text,
   timestamp,

@@ -19,10 +19,10 @@ function apiDevPlugin(): Plugin {
         if (!(k in process.env)) process.env[k] = v
       }
 
-      server.middlewares.use('/api/report', (req, res) => {
+      for (const route of ['report', 'ask']) server.middlewares.use(`/api/${route}`, (req, res) => {
         void (async () => {
           try {
-            const { default: handler } = (await server.ssrLoadModule('/api/report.ts')) as {
+            const { default: handler } = (await server.ssrLoadModule(`/api/${route}.ts`)) as {
               default: (
                 req: {
                   method?: string
@@ -75,13 +75,28 @@ function apiDevPlugin(): Plugin {
   }
 }
 
+/**
+ * Cross-origin isolation lets the in-browser embedding model use several CPU
+ * threads (SharedArrayBuffer). "credentialless" keeps third-party scripts
+ * and images working without CORP headers. Mirrored in vercel.json.
+ */
+const ISOLATION_HEADERS = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'credentialless',
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
   plugins: [inspectAttr(), react(), apiDevPlugin()],
   server: {
     port: 3000,
+    headers: ISOLATION_HEADERS,
   },
+  preview: { headers: ISOLATION_HEADERS },
+  // the embedding worker imports transformers.js; let it ship its own ONNX runtime as-is
+  worker: { format: 'es' },
+  optimizeDeps: { exclude: ['@huggingface/transformers'] },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

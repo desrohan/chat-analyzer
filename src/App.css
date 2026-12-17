@@ -198,3 +198,131 @@ body {
     transition: none !important;
   }
 }
+
+/* ---- Ask your chat: the "memory map" shown while the chat is read ---- */
+/* Each cell is a stretch of the chat in time order, tinted by who talked most.
+   Motion here is state: cells light up as they are read, the read head pulses,
+   and the waiting wave only runs while the model downloads. */
+.memory-grid {
+  display: grid;
+  gap: 3px;
+}
+.memory-cell {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: #1c1c25;
+  transition:
+    background-color 500ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 500ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.memory-cell[data-lit='1'] {
+  transform: scale(1);
+}
+.memory-cell[data-head='1'] {
+  animation: memory-head 900ms cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
+}
+@keyframes memory-head {
+  from { transform: scale(0.7); opacity: 0.55; }
+  to { transform: scale(1.15); opacity: 1; }
+}
+.memory-grid[data-waiting='1'] .memory-cell {
+  animation: memory-wait 2400ms ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes memory-wait {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; background: #26263a; }
+}
+.memory-grid[data-done='1'] .memory-cell {
+  animation: memory-settle 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes memory-settle {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); filter: brightness(1.4); }
+  100% { transform: scale(1); filter: none; }
+}
+
+/* progress bar used by the reading card */
+.ask-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.ask-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #8b7cf5;
+  transition: width 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* rotating explainer line */
+@keyframes line-swap {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.line-swap {
+  animation: line-swap 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* "writing the answer" dots */
+.think-dots span {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 3px;
+  border-radius: 999px;
+  background: #8b7cf5;
+  animation: think 1100ms ease-in-out infinite;
+}
+.think-dots span:nth-child(2) { animation-delay: 150ms; }
+.think-dots span:nth-child(3) { animation-delay: 300ms; }
+@keyframes think {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memory-cell, .memory-grid .memory-cell, .line-swap, .think-dots span {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* suggestion chip (Ask) */
+.ask-chip {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 0.375rem 0.8rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #c9c9d1;
+  text-align: left;
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ask-chip:hover:not(:disabled) {
+  border-color: rgba(139, 124, 245, 0.45);
+  background: rgba(139, 124, 245, 0.08);
+  color: #f2f2f5;
+}
+.ask-chip:disabled { opacity: 0.45; }
+
+/* tool tile (Ask): whole tile is the action */
+.ask-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #121218;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ask-tool:hover { background: #15151c; }
+.ask-tool .ask-tool-arrow { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ask-tool:hover .ask-tool-arrow { transform: translateX(3px); color: #f2f2f5; }
