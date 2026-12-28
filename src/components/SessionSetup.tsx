@@ -214,7 +214,12 @@ export default function SessionSetup({
                     // selecting 2+ chats only makes sense as an intent to
                     // combine — jump straight into the combine flow
                     if (selected.size >= 2) openCombine()
-                    else onContinue(entries.map((e) => e.conv))
+                    else {
+                      // the chat you picked opens first; the rest stay one click away in the switcher
+                      const convs = entries.map((e) => e.conv)
+                      const picked = convs.findIndex((c) => selected.has(c.id))
+                      onContinue(picked > 0 ? [convs[picked], ...convs.filter((_, i) => i !== picked)] : convs)
+                    }
                   }}
                   className="btn btn-primary !px-3.5 !py-1.5 text-xs"
                 >

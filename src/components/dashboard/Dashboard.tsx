@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import {
   BarChart3,
-  BookOpen,
-  ChevronsUpDown,
   FileDown,
   LayoutGrid,
   Loader2,
@@ -11,7 +10,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
-import type { ChatContext, Conversation, Platform } from '@/types'
+import type { ChatContext, Conversation } from '@/types'
 import { computeAnalysis } from '@/lib/metrics'
 import { computeInsights } from '@/lib/insights'
 import { generatePdfReport } from '@/lib/pdf/report'
@@ -25,7 +24,7 @@ import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { SummaryPage } from '@/components/dashboard/SummaryPage'
 import { StatsPage } from '@/components/dashboard/StatsPage'
 import { STATS_TABS } from '@/lib/statsTabs'
-import { AvatarStack } from '@/components/dashboard/Avatar'
+import { ChatSwitcher } from '@/components/dashboard/ChatSwitcher'
 import { AskSection, type AskTurnState } from '@/components/dashboard/ask/AskSection'
 
 const DAY = 86_400_000
@@ -47,15 +46,9 @@ const RANGE_LABELS: Record<RangeKey, string> = {
   '30': 'Last 30 days',
 }
 
-const PLATFORM_LABEL: Record<Platform, string> = {
-  instagram: 'Instagram',
-  whatsapp: 'WhatsApp',
-  merged: 'Instagram + WhatsApp',
-}
-
-/** "#stats/words" → { page: 'stats', tab: 'words' } */
-function readHash(): { page: Page; tab: StatsTab } {
-  const [p, t] = window.location.hash.replace('#', '').split('/')
+/** "/stats/words" → { page: 'stats', tab: 'words' } */
+function readPath(pathname: string): { page: Page; tab: StatsTab } {
+  const [p, t] = pathname.replace(/^\//, '').split('/')
   const page = (PAGES.some((x) => x.id === p) ? p : 'summary') as Page
   const tab = (STATS_TABS.some((x) => x.id === t) ? t : 'activity') as StatsTab
   return { page, tab }
@@ -88,19 +81,14 @@ export default function Dashboard({
   const [askConsent, setAskConsent] = useState(false)
   const [askOn, setAskOn] = useState(false)
 
-  /* page lives in the URL hash so Back and refresh behave */
-  const [{ page, tab }, setNav] = useState(readHash)
+  /* every page is a real route, so the phone's back gesture behaves */
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { page, tab } = readPath(location.pathname)
   const go = (next: Page, nextTab: StatsTab = tab) => {
-    const hash = next === 'stats' ? `#stats/${nextTab}` : `#${next}`
-    if (window.location.hash !== hash) window.history.pushState(null, '', hash)
-    setNav({ page: next, tab: nextTab })
-    window.scrollTo({ top: 0 })
+    const path = next === 'stats' ? `/stats/${nextTab}` : `/${next}`
+    if (location.pathname !== path) navigate(path)
   }
-  useEffect(() => {
-    const on = () => setNav(readHash())
-    window.addEventListener('popstate', on)
-    return () => window.removeEventListener('popstate', on)
-  }, [])
 
   useEffect(() => {
     let live = true
@@ -112,14 +100,10 @@ export default function Dashboard({
 
   // anything that starts a question (Summary card, ⌘K) brings you to Ask
   useEffect(() => {
-    const on = () => {
-      if (window.location.hash !== '#ask') window.history.pushState(null, '', '#ask')
-      setNav((n) => ({ ...n, page: 'ask' }))
-      window.scrollTo({ top: 0 })
-    }
+    const on = () => navigate('/ask')
     window.addEventListener('ask:run', on)
     return () => window.removeEventListener('ask:run', on)
-  }, [])
+  }, [navigate])
 
   const conv = conversations.find((c) => c.id === convId) ?? conversations[0]
   const narrative = reports[conv.id] ?? null
@@ -185,29 +169,14 @@ export default function Dashboard({
             <Plus className="hidden h-4 w-4 group-hover:block" strokeWidth={1.75} />
           </button>
 
-          {/* chat switcher */}
-          <Select value={convId} onValueChange={setConvId}>
-            <SelectTrigger
-              aria-label="Switch chat"
-              className="h-9 min-w-0 max-w-[260px] gap-2 rounded-lg border-transparent bg-transparent px-2 text-[13.5px] font-medium text-[#fafafa] hover:bg-white/[0.04] [&>svg:last-child]:hidden"
-            >
-              <AvatarStack names={conv.participants} size={22} max={3} />
-              <span className="truncate">{conv.title}</span>
-              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-[#71717a]" strokeWidth={1.75} />
-            </SelectTrigger>
-            <SelectContent className="border-white/[0.08] bg-[#18181b] text-[#fafafa]">
-              {conversations.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  <span className="flex items-center gap-2">
-                    <span className="truncate">{c.title}</span>
-                    <span className="tnum text-xs text-[#71717a]">
-                      {PLATFORM_LABEL[c.platform]} · {c.messages.length.toLocaleString()}
-                    </span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {/* chat switcher: also holds New analysis and the export guide */}
+          <ChatSwitcher
+            conversations={conversations}
+            currentId={conv.id}
+            onSelect={setConvId}
+            onReset={onReset}
+            onGuide={onOpenGuide}
+          />
 
           <span className="hidden h-5 w-px bg-white/[0.08] md:block" />
 
@@ -263,6 +232,7 @@ export default function Dashboard({
             hasReport={narrative != null}
             onOpenStats={(t) => go('stats', t)}
             onOpenReport={() => go('report')}
+            rangeControl={rangeControl}
           />
         )}
 
@@ -334,9 +304,6 @@ export default function Dashboard({
         onReset={onReset}
         onGuide={onOpenGuide}
       />
-      <button onClick={onOpenGuide} className="sr-only">
-        <BookOpen /> Export guide
-      </button>
     </div>
   )
 }

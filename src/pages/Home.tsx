@@ -1,21 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useSession } from '@/lib/session'
 import { ArrowRight, BookOpen, EyeOff, HardDrive, Lock, Sparkles } from 'lucide-react'
 import { computeAnalysis } from '@/lib/metrics'
 import { computeInsights } from '@/lib/insights'
 import { HeroScene } from '@/components/landing/HeroScene'
 import { FeatureBento } from '@/components/landing/FeatureBento'
 import { useInView } from '@/hooks/use-in-view'
-import type { ChatContext, Conversation } from '@/types'
 import type { IngestProgress } from '@/lib/parse/ingest'
 import { ingestFilesInWorker } from '@/lib/parse/ingestClient'
 import { generateDemoConversation, generateDemoGroup } from '@/lib/demo'
-import { messageCountBucket, track } from '@/lib/analytics'
 import Dropzone from '@/components/Dropzone'
 import GuideDialog from '@/components/GuideDialog'
-import SessionSetup from '@/components/SessionSetup'
-import ContextPicker from '@/components/ContextPicker'
-import Dashboard from '@/components/dashboard/Dashboard'
 import {
   Accordion,
   AccordionContent,
@@ -23,11 +19,6 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import '../App.css'
-
-interface LoadedState {
-  conversations: Conversation[]
-  warnings: string[]
-}
 
 const STEPS: [string, string][] = [
   ['Export your chat', 'Instagram: Accounts Center, download your information as JSON. WhatsApp: chat settings, export chat. The built-in guide walks you through it.'],
@@ -71,17 +62,12 @@ function Reveal({ children, className }: { children: React.ReactNode; className?
 }
 
 export default function Home() {
-  const [loaded, setLoaded] = useState<LoadedState | null>(null)
-  const [session, setSession] = useState<Conversation[] | null>(null)
-  const [chatContext, setChatContext] = useState<ChatContext | null>(null)
+  const { setLoaded } = useSession()
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<IngestProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
-  // each step of the flow starts at the top of the page
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [loaded, session, chatContext])
 
   // the landing visuals are computed from the demo chat, live, not screenshots
   const demo = useMemo(() => {
@@ -97,6 +83,7 @@ export default function Home() {
     try {
       const result = await ingestFilesInWorker(Array.from(files), setProgress)
       setLoaded(result)
+      navigate('/chats')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not parse those files.')
     } finally {
@@ -108,63 +95,16 @@ export default function Home() {
   function loadDemo() {
     setError(null)
     setLoaded({ conversations: [generateDemoConversation(), generateDemoGroup()], warnings: [] })
-  }
-
-  if (loaded && session && chatContext) {
-    return (
-      <>
-        <Dashboard
-          conversations={session}
-          warnings={loaded.warnings}
-          initialContext={chatContext}
-          onReset={() => {
-            setLoaded(null)
-            setSession(null)
-            setChatContext(null)
-          }}
-          onOpenGuide={() => setGuideOpen(true)}
-        />
-        <GuideDialog open={guideOpen} onOpenChange={setGuideOpen} />
-      </>
-    )
-  }
-
-  if (loaded && session) {
-    return (
-      <ContextPicker
-        participantCount={session[0]?.participants.length ?? 2}
-        onSelect={setChatContext}
-        onBack={() => setSession(null)}
-      />
-    )
-  }
-
-  if (loaded) {
-    return (
-      <SessionSetup
-        conversations={loaded.conversations}
-        onContinue={(convs) => {
-          for (const c of convs) {
-            track('chat_analyzed', {
-              platform: c.platform,
-              message_count: messageCountBucket(c.messages.length),
-              participants: c.participants.length,
-            })
-          }
-          setSession(convs)
-        }}
-        onBack={() => setLoaded(null)}
-      />
-    )
+    navigate('/chats')
   }
 
   return (
     <div className="grain min-h-[100dvh]">
       <header className="sticky top-0 z-20 border-b border-white/[0.07] bg-[#09090b]">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
-          <div className="flex items-center gap-2">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#8b7cf5]" />
-            <span className="text-sm font-bold tracking-tight text-[#f2f2f5]">Chat Analyzer</span>
+            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-[#fafafa]">Chat Analyzer</span>
           </div>
           <nav className="hidden items-center gap-6 text-[13px] text-[#80808b] md:flex">
             <a href="#how" className="transition-colors hover:text-[#f2f2f5]">How it works</a>
@@ -173,10 +113,16 @@ export default function Home() {
             <a href="#faq" className="transition-colors hover:text-[#f2f2f5]">Questions</a>
           </nav>
           <div className="flex items-center gap-2">
-            <button onClick={() => setGuideOpen(true)} className="btn btn-secondary hidden !px-3 !py-1.5 text-xs sm:inline-flex">
-              <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} /> Export guide
+            <button
+              onClick={() => setGuideOpen(true)}
+              aria-label="Export guide"
+              title="Export guide"
+              className="btn btn-secondary h-8 whitespace-nowrap !px-2.5 !py-0 text-xs sm:!px-3"
+            >
+              <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="max-sm:sr-only">Export guide</span>
             </button>
-            <button onClick={loadDemo} className="btn btn-primary !px-3 !py-1.5 text-xs">
+            <button onClick={loadDemo} className="btn btn-primary h-8 whitespace-nowrap !px-3 !py-0 text-xs">
               Try demo <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
             </button>
           </div>

@@ -9,8 +9,8 @@ The dashboard is an app with four destinations, not one long page. Each page has
 - **Ask**: a chat screen. Thread in the main column, composer pinned to the bottom, a rail with the Gift finder, the Trip planner and the reading status. Stays mounted when hidden so reading continues and the thread survives page switches.
 - **Report**: the AI-written story, a calm reading page.
 - **Stats**: every chart, one topic at a time (Activity, Replies & effort, Words & emoji, Mood) behind a sticky topic switcher.
-- The page lives in the URL hash (`#summary`, `#stats/mood`) so Back and refresh behave.
-- App bar: new-analysis mark, chat switcher (avatars + title), page tabs, the time range (only on pages it affects), ⌘K, Export. On phones the tabs move to a bottom bar.
+- Every screen is a real route: `/`, `/chats`, `/chats/type`, `/summary`, `/ask`, `/report`, `/stats/:topic`, `/privacy`. Browser Back and the phone's back gesture always go to the previous screen. The session lives in memory only, so a refresh of an app route returns to `/`.
+- App bar: new-analysis mark, chat menu (switch chat, New analysis, Export guide), page tabs, the time range (only on pages it affects), ⌘K, Export. On phones the tabs move to a bottom bar and the time range sits in the page header.
 - Findings are doors: every finding card opens the Stats topic that explains it.
 
 ## Color
@@ -48,6 +48,9 @@ The dashboard is an app with four destinations, not one long page. Each page has
 - **Memory map**: while Ask reads the chat, each square is a stretch of time tinted by who talked most, lighting up as it is read.
 - **Command menu (⌘K)**: go to any page or Stats topic, switch chats, export, or type a question for Ask.
 - **Avatars**: an initial on a 15%-tint disc of the person's colour, overlapped in stacks.
+
+## Emoji
+- Emoji appear as user data (names, messages, emoji stats) and in one place of UI: the chat-type picker, where they label the relationship types.
 
 ## Components
 - Buttons: primary = iris fill, white text. Secondary = surface + hairline. Every state: hover, focus-visible ring, active press, disabled.

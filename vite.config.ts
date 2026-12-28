@@ -87,7 +87,7 @@ const ISOLATION_HEADERS = {
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [inspectAttr(), react(), apiDevPlugin()],
   server: {
     port: 3000,

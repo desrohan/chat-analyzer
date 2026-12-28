@@ -673,3 +673,13 @@ body {
 }
 .suggestion:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.14); background: #1b1b1f; color: #fafafa; }
 .suggestion:disabled { opacity: 0.5; }
+@media (max-width: 767px) {
+  .stats-tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    font-size: 11.5px;
+    min-width: 0;
+  }
+}

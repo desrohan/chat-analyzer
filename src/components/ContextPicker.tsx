@@ -1,16 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Briefcase, CircleHelp, Heart, HeartHandshake, House, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { ChatContext } from '@/types'
 import { CONTEXT_OPTIONS, defaultContextFor } from '@/lib/chatContext'
-
-const ICONS: Record<ChatContext, typeof Heart> = {
-  partner: Heart,
-  'friends-group': Users,
-  'best-friend': HeartHandshake,
-  family: House,
-  work: Briefcase,
-  other: CircleHelp,
-}
 
 export default function ContextPicker({
   participantCount,
@@ -45,7 +36,6 @@ export default function ContextPicker({
 
         <div role="radiogroup" className="panel-grid rise-in mt-10 sm:grid-cols-2">
           {CONTEXT_OPTIONS.map((opt) => {
-            const Icon = ICONS[opt.value]
             const active = selected === opt.value
             return (
               <button
@@ -58,11 +48,12 @@ export default function ContextPicker({
                 className="select-tile"
               >
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                    active ? 'border-[#8b7cf5]/50 bg-[#8b7cf5]/15 text-[#c7bdfc]' : 'border-white/[0.08] text-[#80808b]'
+                  aria-hidden
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[22px] transition-colors ${
+                    active ? 'bg-[#8b7cf5]/15' : 'bg-white/[0.04]'
                   }`}
                 >
-                  <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                  {opt.emoji}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-[#f2f2f5]">{opt.label}</span>
