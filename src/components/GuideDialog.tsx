@@ -44,7 +44,7 @@ export default function GuideDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto border-white/[0.09] bg-[#121218] text-[#f2f2f5] sm:rounded-2xl">
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto border-white/[0.09] bg-[#111113] text-[#f2f2f5] sm:rounded-2xl">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">How to get your chat data</DialogTitle>
           <DialogDescription className="text-[#63636e]">
@@ -53,7 +53,7 @@ export default function GuideDialog({
         </DialogHeader>
 
         <Tabs value={platform} onValueChange={setPlatform} className="mt-2">
-          <TabsList className="grid w-full grid-cols-2 bg-[#17171f]">
+          <TabsList className="grid w-full grid-cols-2 bg-[#18181b]">
             <TabsTrigger value="instagram" className="gap-2">
               <Instagram className="h-4 w-4" strokeWidth={1.75} /> Instagram
             </TabsTrigger>
@@ -64,7 +64,7 @@ export default function GuideDialog({
 
           <TabsContent value="instagram" className="mt-4 space-y-4">
             <Tabs value={device} onValueChange={setDevice}>
-              <TabsList className="grid w-full grid-cols-3 bg-[#17171f]">
+              <TabsList className="grid w-full grid-cols-3 bg-[#18181b]">
                 <TabsTrigger value="iphone">iPhone</TabsTrigger>
                 <TabsTrigger value="android">Android</TabsTrigger>
                 <TabsTrigger value="web">Web</TabsTrigger>
@@ -113,7 +113,7 @@ export default function GuideDialog({
 
           <TabsContent value="whatsapp" className="mt-4 space-y-4">
             <Tabs defaultValue="wa-iphone">
-              <TabsList className="grid w-full grid-cols-2 bg-[#17171f]">
+              <TabsList className="grid w-full grid-cols-2 bg-[#18181b]">
                 <TabsTrigger value="wa-iphone">iPhone</TabsTrigger>
                 <TabsTrigger value="wa-android">Android</TabsTrigger>
               </TabsList>

@@ -184,7 +184,7 @@ export default function SessionSetup({
   return (
     <div className="grain min-h-[100dvh]">
       {/* sticky action bar — always reachable, no matter how long the list is */}
-      <header className="sticky top-0 z-10 border-b border-white/[0.07] bg-[#0b0b0f]">
+      <header className="sticky top-0 z-10 border-b border-white/[0.07] bg-[#09090b]">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-5 py-3">
           <button onClick={onBack} className="btn btn-secondary !px-3 !py-1.5 text-xs">
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} /> Back
@@ -271,7 +271,7 @@ export default function SessionSetup({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by chat or person"
-                  className="h-9 w-full rounded-[10px] border border-white/[0.09] bg-[#121218] pl-9 pr-3 text-sm text-[#f2f2f5] outline-none placeholder:text-[#4a4a55] focus:border-[#8b7cf5]"
+                  className="h-9 w-full rounded-[10px] border border-white/[0.09] bg-[#111113] pl-9 pr-3 text-sm text-[#f2f2f5] outline-none placeholder:text-[#4a4a55] focus:border-[#8b7cf5]"
                 />
               </div>
               <div className="segmented">
@@ -284,7 +284,7 @@ export default function SessionSetup({
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
-                className="h-9 rounded-[10px] border border-white/[0.09] bg-[#121218] px-3 text-xs text-[#a1a1ab] outline-none focus:border-[#8b7cf5]"
+                className="h-9 rounded-[10px] border border-white/[0.09] bg-[#111113] px-3 text-xs text-[#a1a1ab] outline-none focus:border-[#8b7cf5]"
               >
                 <option value="default">Newest first</option>
                 <option value="most">Most messages</option>
@@ -376,7 +376,7 @@ export default function SessionSetup({
                   <div
                     key={i}
                     className={`rounded-2xl border px-4 py-3.5 ${
-                      used ? 'border-[#8b7cf5]/40 bg-[#8b7cf5]/[0.05]' : 'border-white/[0.09] bg-[#121218]'
+                      used ? 'border-[#8b7cf5]/40 bg-[#8b7cf5]/[0.05]' : 'border-white/[0.09] bg-[#111113]'
                     }`}
                   >
                     <p className="card-label">

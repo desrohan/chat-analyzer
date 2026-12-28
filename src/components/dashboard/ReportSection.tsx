@@ -80,7 +80,7 @@ export function QuoteBubble({
   const color = personColor(Math.max(0, people.indexOf(sender)))
   return (
     <div
-      className="max-w-[85%] rounded-xl rounded-bl-sm border border-white/[0.07] bg-[#17171f] px-3.5 py-2.5"
+      className="max-w-[85%] rounded-xl rounded-bl-sm border border-white/[0.07] bg-[#18181b] px-3.5 py-2.5"
       style={{ borderLeft: `3px solid ${color}` }}
     >
       <p className="text-[11px] font-semibold" style={{ color }}>
@@ -105,7 +105,7 @@ function NarrativeSectionView({ section, people }: { section: NarrativeSection; 
   return (
     <div className="pt-10">
       <div className="flex flex-col items-center gap-3 text-center">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.09] bg-[#17171f] text-lg">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.09] bg-[#18181b] text-lg">
           {section.glyph}
         </span>
         <h3 className="serif-display max-w-lg text-balance text-2xl font-semibold leading-snug text-[#f2f2f5] sm:text-[28px]">
@@ -258,13 +258,8 @@ export function ReportSection({
       ) : (
         <div className="panel-grid md:grid-cols-[1.4fr_1fr]">
           <div className="p-6 sm:p-8">
-            <p className="flex items-center gap-2 text-[12.5px] font-medium text-[#a1a1ab]">
-              <Sparkles className="h-3.5 w-3.5 text-[#8b7cf5]" strokeWidth={1.75} /> AI narrative
-            </p>
-            <h2 className="serif-display mt-3 text-balance text-[34px] font-semibold leading-[1.1] tracking-[-0.01em] text-[#f2f2f5]">
-              The Report
-            </h2>
-            <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-[#a1a1ab]">
+            <p className="text-[17px] font-semibold tracking-[-0.02em] text-[#fafafa]">What you get</p>
+            <p className="mt-2 max-w-md text-pretty text-sm leading-relaxed text-[#a1a1ab]">
               An AI reads your metrics plus a sample of the actual messages and writes the story behind them: the
               diagnosis, the historical moments, the rivalries, the unsaid, and a verdict.
             </p>
@@ -278,13 +273,13 @@ export function ReportSection({
             </ul>
           </div>
 
-          <div className="flex flex-col justify-center gap-3 bg-[#0f0f14] p-6 sm:p-8">
+          <div className="flex flex-col justify-center gap-3 bg-[#0d0d0f] p-6 sm:p-8">
             <label className="text-[12.5px] font-medium text-[#a1a1ab]">Relationship type</label>
             <Select value={chatContext} onValueChange={(v) => onChatContextChange(v as ChatContext)}>
-              <SelectTrigger className="h-10 w-full rounded-[10px] border-white/[0.09] bg-[#17171f] text-sm text-[#f2f2f5]">
+              <SelectTrigger className="h-10 w-full rounded-[10px] border-white/[0.09] bg-[#18181b] text-sm text-[#f2f2f5]">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="border-white/[0.09] bg-[#17171f] text-[#f2f2f5]">
+              <SelectContent className="border-white/[0.09] bg-[#18181b] text-[#f2f2f5]">
                 {CONTEXT_OPTIONS.map((o) => (
                   <SelectItem key={o.value} value={o.value}>
                     {o.label}
@@ -323,7 +318,7 @@ export function ReportSection({
       )}
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent className="border-white/[0.09] bg-[#121218] text-[#f2f2f5]">
+        <AlertDialogContent className="border-white/[0.09] bg-[#111113] text-[#f2f2f5]">
           <AlertDialogHeader>
             <AlertDialogTitle>Send excerpts to the AI?</AlertDialogTitle>
             <AlertDialogDescription className="leading-relaxed text-[#a1a1ab]">

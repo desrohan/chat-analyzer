@@ -55,12 +55,12 @@ export function ChatCover({ conv, a, rangeLabel }: { conv: Conversation; a: Anal
       <div>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[#80808b]">
           <span className="text-[#a1a1ab]">{PLATFORM[conv.platform]}</span>
-          <span className="text-[#3a3a44]">/</span>
+          <span className="text-[#34343a]">/</span>
           <span>{span}</span>
-          <span className="text-[#3a3a44]">/</span>
+          <span className="text-[#34343a]">/</span>
           <span>{rangeLabel}</span>
         </p>
-        <h1 className="display mt-3 text-balance text-[40px] leading-[1.05] text-[#f2f2f5] sm:text-[52px]">
+        <h1 className="display mt-3 text-balance text-[34px] leading-[1.05] text-[#fafafa] sm:text-[44px]">
           {conv.title}
         </h1>
         <div className="mt-4 flex flex-wrap items-center gap-3">

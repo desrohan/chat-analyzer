@@ -212,7 +212,6 @@ export function AskSection({
   // the ⌘K menu can start a question from anywhere on the page
   const runFromMenu = useRef<(d: { preset?: string; text?: string }) => void>(() => {})
   runFromMenu.current = (d) => {
-    document.getElementById('ask')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     if (d.text) return request(fromText(d.text))
     const preset =
       d.preset === 'gift' ? GIFT_PRESET : d.preset === 'trip' ? TRIP_PRESET : QUICK_PRESETS.find((p) => p.id === d.preset)
@@ -237,195 +236,203 @@ export function AskSection({
   }
 
   const chip = statusChip(status, index.corpus.windows.length)
+  const forget = (
+    <button
+      onClick={() => {
+        void clearAllIndexes()
+        setCleared(true)
+      }}
+      disabled={cleared}
+      className="inline-flex items-center gap-1.5 text-[12px] text-[#71717a] transition-colors hover:text-[#fafafa] disabled:hover:text-[#71717a]"
+    >
+      <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+      {cleared ? 'Removed from this device' : 'Forget saved reading'}
+    </button>
+  )
 
   return (
-    <section id="ask" className="rise-in scroll-mt-24 space-y-4">
-      <div>
-        <h2 className="display text-[28px] leading-tight text-[#f2f2f5]">Ask your chat</h2>
-        <p className="mt-1 max-w-[65ch] text-[13px] leading-relaxed text-[#63636e]">
-          Ask anything about this chat. Your device searches all of it and sends only the messages that matter for
-          your question to the AI, never the whole chat.
-        </p>
-      </div>
-
-      <div className="surface overflow-hidden rounded-2xl">
-        {/* panel header: what the search can do right now */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/[0.07] px-5 py-3 sm:px-6">
-          <span className="inline-flex items-center gap-2 text-xs text-[#a1a1ab]">
-            <span className="relative flex h-2 w-2">
-              {chip.live && <span className="absolute inset-0 motion-safe:animate-ping rounded-full opacity-60" style={{ background: chip.color }} />}
-              <span className="relative h-2 w-2 rounded-full" style={{ background: chip.color }} />
-            </span>
-            <span className="tnum">{chip.label}</span>
-          </span>
-          {status.phase === 'ready' && index.corpus.windows.length > 0 && (
-            <button
-              onClick={() => {
-                void clearAllIndexes()
-                setCleared(true)
-              }}
-              disabled={cleared}
-              className="ml-auto inline-flex items-center gap-1.5 text-[11px] text-[#63636e] transition-colors hover:text-[#f2f2f5] disabled:hover:text-[#63636e]"
-            >
-              <Trash2 className="h-3 w-3" strokeWidth={1.75} />
-              {cleared ? 'Removed from this device' : 'Forget saved reading'}
-            </button>
-          )}
-        </div>
-
-        <ReadingCard index={index} status={status} people={people} onStart={() => void index.build()} />
-
-        {/* the two built-in tools */}
-        <div className="grid gap-px border-b border-white/[0.07] bg-white/[0.07] md:grid-cols-2">
-          <div className="ask-tool">
-            <div className="flex items-center gap-2">
-              <Gift className="h-4 w-4 text-[#8b7cf5]" strokeWidth={1.75} />
-              <p className="text-sm font-semibold text-[#f2f2f5]">{GIFT_PRESET.title}</p>
-            </div>
-            <p className="text-[13px] leading-relaxed text-[#a1a1ab]">{GIFT_PRESET.blurb}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              {giftCandidates.length > 1 && (
-                <Select value={giftFor} onValueChange={setGiftFor}>
-                  <SelectTrigger className="h-8 w-40 rounded-[10px] border-white/[0.09] bg-[#17171f] text-xs text-[#f2f2f5]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="border-white/[0.09] bg-[#17171f] text-[#f2f2f5]">
-                    {giftCandidates.map((p) => (
-                      <SelectItem key={p} value={p}>
-                        For {p}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <button
-                onClick={() => request(fromPreset(GIFT_PRESET, giftFor))}
-                disabled={busy || !giftFor}
-                className="btn btn-primary !px-3 !py-1.5 text-xs disabled:opacity-50"
-              >
-                Find a gift for {giftFor} <ArrowRight className="ask-tool-arrow h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-
-          <button onClick={() => request(fromPreset(TRIP_PRESET))} disabled={busy} className="ask-tool disabled:opacity-60">
-            <div className="flex items-center gap-2">
-              <MapPinned className="h-4 w-4 text-[#8b7cf5]" strokeWidth={1.75} />
-              <p className="text-sm font-semibold text-[#f2f2f5]">{TRIP_PRESET.title}</p>
-            </div>
-            <p className="text-[13px] leading-relaxed text-[#a1a1ab]">{TRIP_PRESET.blurb}</p>
-            <span className="mt-1 inline-flex items-center gap-1.5 py-1.5 text-xs font-semibold text-[#c7bdfc]">
-              Plan a trip <ArrowRight className="ask-tool-arrow h-3.5 w-3.5" strokeWidth={1.75} />
-            </span>
-          </button>
-        </div>
-
-        {/* thread */}
-        {turns.length > 0 && (
-          <div className="divide-y divide-white/[0.06]">
-            {turns.map((t) => (
-              <div key={t.id} className="space-y-5 px-5 py-6 sm:px-6">
-                <div className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#8b7cf5] px-4 py-2 text-sm leading-relaxed text-white">
-                    {t.question}
-                  </p>
-                </div>
-                <div className="max-w-3xl">
-                  {t.status === 'pending' && (
-                    <PendingTurn
-                      stage={t.stage ?? 'searching'}
-                      moments={index.corpus.windows.length}
-                      keywordOnly={!index.hasVectors}
-                    />
-                  )}
-                  {t.status === 'error' && (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <p className="text-[13px] text-[#f0a8a8]">{ERROR_TEXT[t.error ?? 'failed']}</p>
-                      <button onClick={() => retry(t)} disabled={busy} className="btn btn-secondary !px-3 !py-1.5 text-xs">
-                        <RotateCw className="h-3.5 w-3.5" strokeWidth={1.75} /> Try again
-                      </button>
-                    </div>
-                  )}
-                  {t.status === 'done' && t.answer && (
-                    <AnswerView
-                      answer={t.answer}
-                      mode={t.mode}
-                      people={people}
-                      retrieval={t.retrieval ?? 'keyword'}
-                      sent={t.sent ?? 0}
-                      onFollowUp={(q) => request(fromText(q))}
-                    />
-                  )}
-                </div>
-              </div>
-            ))}
-            <div ref={threadEnd} />
-          </div>
-        )}
-
-        {/* composer */}
-        <div className="border-t border-white/[0.07] bg-[#0f0f14] px-5 py-4 sm:px-6">
-          {turns.length === 0 && (
-            <div className="mb-3 flex flex-wrap gap-2">
-              {QUICK_PRESETS.map((p) => (
-                <button key={p.id} onClick={() => request(fromPreset(p))} disabled={busy} className="ask-chip">
-                  {p.title}
-                </button>
-              ))}
-            </div>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              submitDraft()
-            }}
-            className="flex items-end gap-2 rounded-xl border border-white/[0.09] bg-[#121218] p-1.5 pl-3 transition-colors focus-within:border-[#8b7cf5]/60"
-          >
-            <MessageCircleQuestion className="mb-2.5 h-4 w-4 shrink-0 text-[#4a4a55]" strokeWidth={1.75} />
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  submitDraft()
-                }
-              }}
-              rows={1}
-              maxLength={300}
-              aria-label="Ask a question about this chat"
-              placeholder={turns.length ? 'Ask a follow-up' : 'Ask anything about this chat'}
-              className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-2 text-sm text-[#f2f2f5] placeholder:text-[#4a4a55] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={!draft.trim() || busy}
-              aria-label="Ask"
-              className="btn btn-primary h-9 w-9 shrink-0 justify-center !p-0 disabled:opacity-40"
-            >
-              <ArrowUp className="h-4 w-4" strokeWidth={2} />
-            </button>
-          </form>
-          <p className="mt-2.5 text-[11px] leading-relaxed text-[#4a4a55]">
-            Each question sends up to {GIFT_PRESET.budget} matching messages and your chat statistics to the AI. Nothing
-            is stored. Answers describe patterns in the chat, not what anyone feels.
+    <section id="ask" className="rise-in">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="display text-[32px] leading-tight text-[#fafafa]">Ask your chat</h1>
+          <p className="mt-1.5 max-w-[62ch] text-[14px] text-[#8b8b94]">
+            Your device searches the whole chat and sends only the messages that matter for your question. Never the whole chat.
           </p>
         </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#111113] px-3 py-1.5 text-[12px] text-[#a1a1aa]">
+          <span className="relative flex h-2 w-2">
+            {chip.live && <span className="absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping" style={{ background: chip.color }} />}
+            <span className="relative h-2 w-2 rounded-full" style={{ background: chip.color }} />
+          </span>
+          <span className="tnum">{chip.label}</span>
+        </span>
+      </div>
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {/* conversation */}
+        <div className="min-w-0">
+          {(status.phase === 'downloading' || status.phase === 'reading' || status.phase === 'saving' || status.phase === 'idle' || status.phase === 'error') && (
+            <div className="mb-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113] lg:hidden">
+              <ReadingCard index={index} status={status} people={people} onStart={() => void index.build()} compact />
+            </div>
+          )}
+
+          {turns.length === 0 ? (
+            <div className="rounded-2xl border border-white/[0.08] bg-[#111113] p-6 sm:p-8">
+              <p className="text-[17px] font-semibold tracking-[-0.02em] text-[#fafafa]">Start with a question</p>
+              <p className="mt-1 text-[13px] text-[#8b8b94]">Or pick one of these. Answers quote the messages they are based on.</p>
+              <div className="mt-6 grid gap-2 sm:grid-cols-2">
+                {QUICK_PRESETS.map((p) => (
+                  <button key={p.id} onClick={() => request(fromPreset(p))} disabled={busy} className="suggestion">
+                    <MessageCircleQuestion className="h-4 w-4 shrink-0 text-[#71717a]" strokeWidth={1.75} />
+                    <span>{p.title}</span>
+                    <ArrowRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#3f3f46]" strokeWidth={1.75} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-10">
+              {turns.map((t) => (
+                <div key={t.id} className="space-y-5">
+                  <div className="flex justify-end">
+                    <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#27272a] px-4 py-2.5 text-[14px] leading-relaxed text-[#fafafa]">
+                      {t.question}
+                    </p>
+                  </div>
+                  <div>
+                    {t.status === 'pending' && (
+                      <PendingTurn stage={t.stage ?? 'searching'} moments={index.corpus.windows.length} keywordOnly={!index.hasVectors} />
+                    )}
+                    {t.status === 'error' && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <p className="text-[13px] text-[#f0a8a8]">{ERROR_TEXT[t.error ?? 'failed']}</p>
+                        <button onClick={() => retry(t)} disabled={busy} className="btn btn-secondary !px-3 !py-1.5 text-xs">
+                          <RotateCw className="h-3.5 w-3.5" strokeWidth={1.75} /> Try again
+                        </button>
+                      </div>
+                    )}
+                    {t.status === 'done' && t.answer && (
+                      <AnswerView
+                        answer={t.answer}
+                        mode={t.mode}
+                        people={people}
+                        retrieval={t.retrieval ?? 'keyword'}
+                        sent={t.sent ?? 0}
+                        onFollowUp={(q) => request(fromText(q))}
+                      />
+                    )}
+                  </div>
+                </div>
+              ))}
+              <div ref={threadEnd} />
+            </div>
+          )}
+
+          {/* composer: pinned to the bottom of the screen while you scroll the thread */}
+          <div className="sticky bottom-[76px] z-10 mt-8 md:bottom-5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                submitDraft()
+              }}
+              className="flex items-end gap-2 rounded-2xl border border-white/[0.1] bg-[#18181b] p-2 pl-4 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.9)] transition-colors focus-within:border-[#8b7cf5]/60"
+            >
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    submitDraft()
+                  }
+                }}
+                rows={1}
+                maxLength={300}
+                aria-label="Ask a question about this chat"
+                placeholder={turns.length ? 'Ask a follow-up' : 'Ask anything about this chat'}
+                className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-[14.5px] text-[#fafafa] placeholder:text-[#52525b] focus:outline-none"
+              />
+              <button type="submit" disabled={!draft.trim() || busy} aria-label="Ask" className="btn btn-primary h-10 w-10 shrink-0 justify-center !p-0 disabled:opacity-40">
+                <ArrowUp className="h-4 w-4" strokeWidth={2} />
+              </button>
+            </form>
+          </div>
+          <p className="mt-3 text-[11.5px] leading-relaxed text-[#52525b]">
+            Each question sends up to {GIFT_PRESET.budget} matching messages and your chat statistics to the AI. Nothing is stored.
+            Answers describe patterns in the chat, not what anyone feels.
+          </p>
+        </div>
+
+        {/* rail: tools and reading status */}
+        <aside className="space-y-4 lg:sticky lg:top-[76px]">
+          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113]">
+            <div className="border-b border-white/[0.07] p-4">
+              <p className="flex items-center gap-2 text-[14px] font-semibold text-[#fafafa]">
+                <Gift className="h-4 w-4 text-[#8b7cf5]" strokeWidth={1.75} /> {GIFT_PRESET.title}
+              </p>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-[#8b8b94]">Things they asked for, and things they love.</p>
+              <div className="mt-3 flex gap-2">
+                {giftCandidates.length > 1 && (
+                  <Select value={giftFor} onValueChange={setGiftFor}>
+                    <SelectTrigger className="h-8 min-w-0 flex-1 rounded-lg border-white/[0.08] bg-[#18181b] text-[12.5px] text-[#fafafa]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="border-white/[0.08] bg-[#18181b] text-[#fafafa]">
+                      {giftCandidates.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          For {p}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                <button
+                  onClick={() => request(fromPreset(GIFT_PRESET, giftFor))}
+                  disabled={busy || !giftFor}
+                  className="btn btn-primary shrink-0 !px-3 !py-1.5 text-[12.5px] disabled:opacity-50"
+                >
+                  {giftCandidates.length > 1 ? 'Find' : `Find a gift for ${giftFor}`}
+                </button>
+              </div>
+            </div>
+            <button onClick={() => request(fromPreset(TRIP_PRESET))} disabled={busy} className="group block w-full p-4 text-left transition-colors hover:bg-white/[0.02] disabled:opacity-60">
+              <p className="flex items-center gap-2 text-[14px] font-semibold text-[#fafafa]">
+                <MapPinned className="h-4 w-4 text-[#8b7cf5]" strokeWidth={1.75} /> {TRIP_PRESET.title}
+                <ArrowRight className="ml-auto h-3.5 w-3.5 text-[#3f3f46] transition-transform group-hover:translate-x-0.5 group-hover:text-[#d4d4d8]" strokeWidth={1.75} />
+              </p>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-[#8b8b94]">Built from places, moods and limits in the chat.</p>
+            </button>
+          </div>
+
+          <div className="hidden overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113] lg:block">
+            <ReadingCard index={index} status={status} people={people} onStart={() => void index.build()} compact />
+            {status.phase === 'ready' && (
+              <div className="p-4">
+                <p className="text-[12.5px] leading-relaxed text-[#8b8b94]">
+                  Read {index.corpus.windows.length.toLocaleString()} moments from {status.messageCount.toLocaleString()} messages
+                  {status.fromCache ? ', loaded from this device.' : ', on this device.'}
+                </p>
+                <div className="mt-3">{forget}</div>
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
 
       <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
-        <AlertDialogContent className="border-white/[0.09] bg-[#121218] text-[#f2f2f5]">
+        <AlertDialogContent className="border-white/[0.08] bg-[#111113] text-[#fafafa]">
           <AlertDialogHeader>
             <AlertDialogTitle>Send matching messages to the AI?</AlertDialogTitle>
-            <AlertDialogDescription className="leading-relaxed text-[#a1a1ab]">
+            <AlertDialogDescription className="leading-relaxed text-[#a1a1aa]">
               Your device searches the whole chat and picks the messages that matter for your question, usually 90 to
               160 of them. Those, plus your chat statistics, go to our server and on to the AI provider to write the
-              answer. <b className="text-[#d4d4dc]">Nothing is stored or logged.</b> The search itself, and everything
+              answer. <b className="text-[#d4d4d8]">Nothing is stored or logged.</b> The search itself, and everything
               else on this page, stays on your device.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="btn btn-secondary border-white/[0.09]">Not now</AlertDialogCancel>
+            <AlertDialogCancel className="btn btn-secondary border-white/[0.08]">Not now</AlertDialogCancel>
             <AlertDialogAction
               className="btn btn-primary"
               onClick={() => {
@@ -448,15 +455,15 @@ function statusChip(status: IndexStatus, moments: number): { label: string; colo
   switch (status.phase) {
     case 'ready':
       return {
-        label: `Search by meaning ready · ${moments.toLocaleString()} moments${status.fromCache ? ' · loaded from this device' : ''}`,
+        label: `Search by meaning ready · ${moments.toLocaleString()} moments`,
         color: '#4ade80',
         live: false,
       }
     case 'downloading':
-      return { label: 'Getting the reading model · keyword search works now', color: '#8b7cf5', live: true }
+      return { label: 'Getting the reading model', color: '#8b7cf5', live: true }
     case 'reading':
       return {
-        label: `Reading ${Math.round((status.done / Math.max(1, status.total)) * 100)}% · keyword search works now`,
+        label: `Reading your chat · ${Math.round((status.done / Math.max(1, status.total)) * 100)}%`,
         color: '#8b7cf5',
         live: true,
       }

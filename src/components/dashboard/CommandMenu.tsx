@@ -31,7 +31,7 @@ export function CommandMenu({
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
-  nav: { id: string; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> }[]
+  nav: { id: string; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }>; go: () => void }[]
   conversations: Conversation[]
   currentId: string
   askOn: boolean
@@ -60,7 +60,6 @@ export function CommandMenu({
     // let the dialog close before scrolling or opening anything else
     setTimeout(fn, 60)
   }
-  const jump = (id: string) => run(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }))
 
   return (
     <CommandDialog
@@ -72,7 +71,7 @@ export function CommandMenu({
       title="Command menu"
       description="Jump to a section, switch chats, or ask a question"
       showCloseButton={false}
-      className="top-[18%] translate-y-0 rounded-2xl border border-white/[0.09] bg-[#121218] text-[#f2f2f5] shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:max-w-[560px]"
+      className="top-[18%] translate-y-0 rounded-2xl border border-white/[0.09] bg-[#111113] text-[#f2f2f5] shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:max-w-[560px]"
     >
       <CommandInput
         value={query}
@@ -85,26 +84,9 @@ export function CommandMenu({
           <CommandEmpty className="py-8 text-center text-sm text-[#63636e]">Nothing matches.</CommandEmpty>
         )}
 
-        {askOn && query.trim().length > 2 && (
-          <CommandGroup heading="Ask your chat" className={GROUP} forceMount>
-            <CommandItem
-              forceMount
-              value={`ask-free ${query}`}
-              onSelect={() => run(() => sendToAsk({ text: query.trim() }))}
-              className={ITEM}
-            >
-              <MessageCircleQuestion strokeWidth={1.75} />
-              <span className="truncate">
-                Ask: <span className="text-[#f2f2f5]">{query.trim()}</span>
-              </span>
-              <CornerDownLeft className="ml-auto !h-3.5 !w-3.5" strokeWidth={1.75} />
-            </CommandItem>
-          </CommandGroup>
-        )}
-
-        <CommandGroup heading="Jump to" className={GROUP}>
+        <CommandGroup heading="Go to" className={GROUP}>
           {nav.map((n) => (
-            <CommandItem key={n.id} value={`jump ${n.label}`} onSelect={() => jump(n.id)} className={ITEM}>
+            <CommandItem key={n.id} value={`jump ${n.label}`} onSelect={() => run(n.go)} className={ITEM}>
               <n.icon strokeWidth={1.75} />
               {n.label}
             </CommandItem>
@@ -143,6 +125,23 @@ export function CommandMenu({
                 </span>
               </CommandItem>
             ))}
+          </CommandGroup>
+        )}
+
+        {askOn && query.trim().length > 2 && (
+          <CommandGroup heading="Ask your chat" className={GROUP} forceMount>
+            <CommandItem
+              forceMount
+              value={`ask-free ${query}`}
+              onSelect={() => run(() => sendToAsk({ text: query.trim() }))}
+              className={ITEM}
+            >
+              <MessageCircleQuestion strokeWidth={1.75} />
+              <span className="truncate">
+                Ask: <span className="text-[#f2f2f5]">{query.trim()}</span>
+              </span>
+              <CornerDownLeft className="ml-auto !h-3.5 !w-3.5" strokeWidth={1.75} />
+            </CommandItem>
           </CommandGroup>
         )}
 

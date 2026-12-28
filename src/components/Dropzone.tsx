@@ -39,11 +39,11 @@ export default function Dropzone({ busy, progress, onFiles }: Props) {
       }}
       data-active={active}
       className={cn(
-        'dropzone relative rounded-2xl border border-white/[0.09] bg-[#121218] p-2 text-left',
+        'dropzone relative rounded-2xl border border-white/[0.09] bg-[#111113] text-left',
         busy && 'pointer-events-none',
       )}
     >
-      <div className="flex flex-col gap-4 rounded-[12px] border border-white/[0.05] bg-[#0f0f14] px-5 py-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8b7cf5]/30 bg-[#8b7cf5]/10">
           <UploadCloud className="dropzone-icon h-5 w-5 text-[#c7bdfc]" strokeWidth={1.75} />
         </span>

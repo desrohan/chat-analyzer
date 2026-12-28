@@ -34,7 +34,7 @@ export function Section({
   return (
     <section ref={ref} id={id} data-in={inView} className="reveal scroll-mt-24 space-y-5">
       <div>
-        <h2 className="display text-[28px] leading-tight text-[#f2f2f5]">{title}</h2>
+        <h2 className="display text-[22px] leading-tight text-[#fafafa]">{title}</h2>
         {subtitle && <p className="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-[#80808b]">{subtitle}</p>}
       </div>
       {children}
@@ -98,11 +98,11 @@ export function EmptyState({ text }: { text: string }) {
 
 export const tooltipStyle = {
   contentStyle: {
-    background: '#17171f',
+    background: '#18181b',
     border: '1px solid rgba(255,255,255,0.1)',
     borderRadius: 10,
     fontSize: 12,
-    fontFamily: "'Outfit Variable', system-ui, sans-serif",
+    fontFamily: "'Geist Variable', system-ui, sans-serif",
   },
   labelStyle: { color: '#a1a1ab' },
   itemStyle: { color: '#f2f2f5' },

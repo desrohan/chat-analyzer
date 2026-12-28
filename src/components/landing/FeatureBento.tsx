@@ -85,7 +85,7 @@ export function FeatureBento({ a, insights }: { a: Analysis; insights: Relations
         <ol className="display space-y-1 text-[17px] text-[#d4d4dc]">
           {['The diagnosis', 'Historical moments', 'The unsaid', 'The verdict'].map((t, i) => (
             <li key={t} className="flex items-baseline gap-3">
-              <span className="tnum text-[11px] text-[#4a4a55]" style={{ fontFamily: 'Outfit Variable' }}>
+              <span className="tnum text-[11px] text-[#4a4a55]" style={{ fontFamily: 'Geist Variable' }}>
                 {['I', 'II', 'III', 'IV'][i]}
               </span>
               {t}

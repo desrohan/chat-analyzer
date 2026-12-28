@@ -45,7 +45,7 @@ export function HeroScene({ a, title }: { a: Analysis; title: string }) {
 
   return (
     <div key={run} className="relative mx-auto w-full max-w-[540px] lg:mr-0">
-      <div className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#121218] shadow-[0_30px_80px_-20px_rgba(5,5,10,0.9)]">
+      <div className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111113] shadow-[0_30px_80px_-20px_rgba(5,5,10,0.9)]">
         {/* window header */}
         <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
           <AvatarStack names={names} size={26} />
@@ -90,7 +90,7 @@ export function HeroScene({ a, title }: { a: Analysis; title: string }) {
               { label: 'Longest streak', value: a.streaks.longest ? `${a.streaks.longest.days} days` : '—' },
               { label: 'Your reply time', value: you?.medianReplyMs != null ? fmtDuration(you.medianReplyMs) : '—' },
             ].map((k, i) => (
-              <div key={k.label} className="scene-pop bg-[#121218] px-3 py-2.5" style={vars(T_DATA + 300 + i * 120)}>
+              <div key={k.label} className="scene-pop bg-[#111113] px-3 py-2.5" style={vars(T_DATA + 300 + i * 120)}>
                 <p className="text-[10.5px] text-[#63636e]">{k.label}</p>
                 <p className="tnum mt-1 text-[19px] font-semibold leading-none tracking-[-0.02em] text-[#f2f2f5]">
                   <CountUp value={k.value} delay={T_DATA + 300 + i * 120} duration={1100} />
@@ -117,7 +117,7 @@ export function HeroScene({ a, title }: { a: Analysis; title: string }) {
 
       {/* 3: a question answered, floating over the panel */}
       <div
-        className="scene-pop relative z-10 -mt-8 ml-6 mr-2 rounded-2xl border border-white/[0.1] bg-[#17171f] p-4 shadow-[0_24px_60px_-12px_rgba(5,5,10,0.95)] sm:-ml-6 sm:mr-20 lg:-ml-4"
+        className="scene-pop relative z-10 -mt-8 ml-6 mr-2 rounded-2xl border border-white/[0.1] bg-[#18181b] p-4 shadow-[0_24px_60px_-12px_rgba(5,5,10,0.95)] sm:-ml-6 sm:mr-20 lg:-ml-4"
         style={vars(T_ASK)}
       >
         <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#c7bdfc]">

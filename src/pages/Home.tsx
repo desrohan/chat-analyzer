@@ -160,7 +160,7 @@ export default function Home() {
 
   return (
     <div className="grain min-h-[100dvh]">
-      <header className="sticky top-0 z-20 border-b border-white/[0.07] bg-[#0b0b0f]">
+      <header className="sticky top-0 z-20 border-b border-white/[0.07] bg-[#09090b]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#8b7cf5]" />
@@ -187,7 +187,7 @@ export default function Home() {
         {/* hero: the promise on the left, the product doing it on the right */}
         <section className="grid items-center gap-16 pb-10 pt-14 sm:pt-20 lg:grid-cols-[1fr_1.02fr] lg:gap-12">
           <div className="rise-in">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-[#121218] py-1 pl-1 pr-3 text-xs text-[#a1a1ab]">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-[#111113] py-1 pl-1 pr-3 text-xs text-[#a1a1ab]">
               <span className="rounded-full bg-[#8b7cf5] px-2 py-0.5 text-[11px] font-semibold text-white">New</span>
               Ask your chat anything. Free during beta.
             </p>
@@ -250,7 +250,7 @@ export default function Home() {
             <div className="panel-grid mt-10 sm:grid-cols-3">
               {STEPS.map(([title, desc], i) => (
                 <div key={title} className="p-6">
-                  <p className="display tnum text-[40px] leading-none text-[#3a3a46]">0{i + 1}</p>
+                  <p className="display tnum text-[40px] leading-none text-[#34343a]">0{i + 1}</p>
                   <p className="mt-6 text-[15px] font-semibold text-[#f2f2f5]">{title}</p>
                   <p className="mt-2 text-sm leading-relaxed text-[#80808b]">{desc}</p>
                 </div>
@@ -336,7 +336,7 @@ export default function Home() {
 
         {/* final CTA */}
         <Reveal className="mt-28 pb-28 sm:mt-36">
-          <section className="rounded-3xl border border-white/[0.07] bg-[#121218] px-6 py-16 text-center sm:py-20">
+          <section className="rounded-3xl border border-white/[0.07] bg-[#111113] px-6 py-16 text-center sm:py-20">
             <h2 className="display mx-auto max-w-[18ch] text-balance text-[40px] leading-[1.08] text-[#f2f2f5] sm:text-[52px]">
               See what your chats have been hiding.
             </h2>

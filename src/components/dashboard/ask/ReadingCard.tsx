@@ -5,8 +5,8 @@ import { EMBED_DOWNLOAD_MB } from '@/lib/ask/embedConfig'
 import { personColor } from '@/components/dashboard/cards'
 import { cn } from '@/lib/utils'
 
-const COLS = 26
-const MAX_CELLS = COLS * 12
+const WIDE_COLS = 26
+const COMPACT_COLS = 18
 
 const EXPLAINERS: Record<'downloading' | 'reading', string[]> = {
   downloading: [
@@ -74,14 +74,19 @@ export function ReadingCard({
   status,
   people,
   onStart,
+  compact = false,
 }: {
   index: ChatIndex
   status: IndexStatus
   people: string[]
   onStart: () => void
+  /** narrow layout for the Ask page's side rail */
+  compact?: boolean
 }) {
   const { corpus } = index
   const n = corpus.windows.length
+  const COLS = compact ? COMPACT_COLS : WIDE_COLS
+  const MAX_CELLS = COLS * (compact ? 10 : 12)
 
   /* the map: each cell is a stretch of the chat in time order, tinted by who talked most */
   const cells = useMemo(() => {
@@ -99,7 +104,7 @@ export function ReadingCard({
       for (const [k, v] of tally) if (v > best) [who, best] = [k, v]
       return { from, to, color: personColor(Math.max(0, people.indexOf(who))) }
     })
-  }, [corpus, n, people])
+  }, [corpus, n, people, MAX_CELLS])
 
   const span = useMemo(() => {
     if (corpus.messages.length === 0) return null
@@ -139,7 +144,7 @@ export function ReadingCard({
   if (status.phase === 'idle' || status.phase === 'error') {
     const failed = status.phase === 'error'
     return (
-      <div className="flex flex-col gap-3 border-b border-white/[0.07] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className={compact ? 'flex flex-col gap-3 p-4' : 'flex flex-col gap-3 border-b border-white/[0.07] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6'}>
         <p className="max-w-2xl text-[13px] leading-relaxed text-[#a1a1ab]">
           <span className="font-medium text-[#e4e4ea]">
             {failed ? 'Search by meaning could not start in this browser. ' : 'Search by meaning is off. '}
@@ -183,7 +188,7 @@ export function ReadingCard({
 
   return (
     <div className="rise-in border-b border-white/[0.07]">
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_260px]">
+      <div className={compact ? 'grid gap-5 p-4' : 'grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_260px]'}>
         {/* map */}
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-3">
@@ -236,12 +241,12 @@ export function ReadingCard({
                 {p}
               </span>
             ))}
-            <span className="text-[11px] text-[#4a4a55]">Each square is a stretch of the chat, colored by who talked most.</span>
+            {!compact && <span className="text-[11px] text-[#52525b]">Each square is a stretch of the chat, colored by who talked most.</span>}
           </div>
         </div>
 
         {/* stages */}
-        <div className="lg:border-l lg:border-white/[0.07] lg:pl-6">
+        <div className={compact ? 'border-t border-white/[0.07] pt-4' : 'lg:border-l lg:border-white/[0.07] lg:pl-6'}>
           <ol className="space-y-3.5">
             <Stage
               icon={Download}
