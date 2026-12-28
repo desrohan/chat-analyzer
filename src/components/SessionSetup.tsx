@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, Search, Undo2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Search, Undo2 } from 'lucide-react'
+import { AvatarStack } from '@/components/dashboard/Avatar'
 import type { Conversation, Platform } from '@/types'
 import { applyIdentityMap, mergeConversations, platformLabel } from '@/lib/parse/merge'
 
@@ -183,14 +184,12 @@ export default function SessionSetup({
   return (
     <div className="grain min-h-[100dvh]">
       {/* sticky action bar — always reachable, no matter how long the list is */}
-      <header className="sticky top-0 z-10 border-b border-white/[0.07] bg-[#0b0b0f]/95">
-        <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-3 px-4 py-3">
+      <header className="sticky top-0 z-10 border-b border-white/[0.07] bg-[#0b0b0f]">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-5 py-3">
           <button onClick={onBack} className="btn btn-secondary !px-3 !py-1.5 text-xs">
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} /> Back
           </button>
-          <h1 className="text-sm font-bold tracking-tight text-[#f2f2f5]">
-            {combining ? 'Match the people' : 'Your conversations'}
-          </h1>
+          <p className="tnum text-xs text-[#63636e]">{combining ? 'Combine chats' : 'Step 1 of 2'}</p>
           <div className="ml-auto flex items-center gap-2">
             {combining ? (
               <>
@@ -227,10 +226,21 @@ export default function SessionSetup({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-8">
-        <p className="text-sm leading-relaxed text-[#a1a1ab]">
+      <main className="relative z-[1] mx-auto max-w-3xl px-5 py-10">
+        <h1 className="display rise-in text-[40px] leading-[1.05] text-[#f2f2f5] sm:text-[48px]">
+          {combining ? (
+            <>
+              Match the people.
+            </>
+          ) : (
+            <>
+              We found {entries.length === 1 ? 'one chat' : `${entries.length} chats`}.
+            </>
+          )}
+        </h1>
+        <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-[#a1a1ab]">
           {combining
-            ? 'Match the names to the people behind them. The same person on two platforms should share one slot — their stats merge into a single combined report.'
+            ? 'Match the names to the people behind them. The same person on two platforms should share one slot, so their stats merge into a single combined report.'
             : 'We found these chats in your export. If the same conversation is split across files or platforms, select it and combine it first.'}
         </p>
 
@@ -254,27 +264,19 @@ export default function SessionSetup({
         {!combining && (
           <>
             {/* search / filter / sort toolbar */}
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+            <div className="mt-8 flex flex-wrap items-center gap-2">
               <div className="relative min-w-0 flex-1 sm:min-w-48">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#63636e]" strokeWidth={1.75} />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by chat or person…"
-                  className="w-full rounded-lg border border-white/[0.09] bg-white/[0.04] py-1.5 pl-9 pr-3 text-sm text-[#f2f2f5] outline-none placeholder:text-[#4a4a55] focus:border-[#8b7cf5]"
+                  placeholder="Search by chat or person"
+                  className="h-9 w-full rounded-[10px] border border-white/[0.09] bg-[#121218] pl-9 pr-3 text-sm text-[#f2f2f5] outline-none placeholder:text-[#4a4a55] focus:border-[#8b7cf5]"
                 />
               </div>
-              <div className="flex gap-1.5">
+              <div className="segmented">
                 {PLATFORM_FILTERS.map(([value, label]) => (
-                  <button
-                    key={value}
-                    onClick={() => setPlatformFilter(value)}
-                    className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                      platformFilter === value
-                        ? 'border-[#8b7cf5] bg-[#8b7cf5]/[0.15] text-[#d9d4fb]'
-                        : 'border-white/[0.09] text-[#63636e] hover:border-white/[0.2]'
-                    }`}
-                  >
+                  <button key={value} onClick={() => setPlatformFilter(value)} data-on={platformFilter === value}>
                     {label}
                   </button>
                 ))}
@@ -282,7 +284,7 @@ export default function SessionSetup({
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
-                className="rounded-lg border border-white/[0.09] bg-[#121218] px-3 py-1.5 text-xs text-[#a1a1ab] outline-none focus:border-[#8b7cf5]"
+                className="h-9 rounded-[10px] border border-white/[0.09] bg-[#121218] px-3 text-xs text-[#a1a1ab] outline-none focus:border-[#8b7cf5]"
               >
                 <option value="default">Newest first</option>
                 <option value="most">Most messages</option>
@@ -291,37 +293,27 @@ export default function SessionSetup({
               </select>
             </div>
 
-            <div className="mt-4 space-y-3">
+            <div className="panel-grid mt-4">
               {visible.length === 0 && (
-                <p className="rounded-2xl border border-white/[0.09] bg-[#121218] px-4 py-6 text-center text-sm text-[#63636e]">
+                <p className="px-4 py-8 text-center text-sm text-[#63636e]">
                   No chats match that search.
                 </p>
               )}
               {visible.map(({ conv, mergedFrom }) => {
                 const active = selected.has(conv.id)
                 return (
-                  <div
-                    key={conv.id}
-                    className={`flex w-full items-center gap-4 rounded-2xl border px-4 py-3.5 text-left transition-all duration-150 ${
-                      active
-                        ? 'border-[#8b7cf5] bg-[#8b7cf5]/[0.08]'
-                        : 'border-white/[0.09] bg-[#121218]'
-                    }`}
-                  >
-                    <button onClick={() => toggle(conv.id)} className="flex min-w-0 flex-1 items-center gap-4">
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px] ${
-                          active ? 'border-[#8b7cf5] bg-[#8b7cf5] text-white' : 'border-white/[0.16]'
-                        }`}
-                      >
-                        {active ? '✓' : ''}
+                  <div key={conv.id} data-selected={active} className="select-tile !gap-4">
+                    <button onClick={() => toggle(conv.id)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+                      <span className="check" data-on={active}>
+                        {active && <Check className="h-3 w-3" strokeWidth={3} />}
                       </span>
+                      <AvatarStack names={conv.participants} size={30} max={3} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate text-sm font-semibold text-[#f2f2f5]">{conv.title}</span>
                           <PlatformBadge platform={conv.platform} />
                         </span>
-                        <span className="block truncate text-xs text-[#63636e]">
+                        <span className="tnum mt-0.5 block truncate text-xs text-[#63636e]">
                           {conv.participants.join(', ')} · {conv.messages.length.toLocaleString()} messages
                           {mergedFrom && ` · combined from ${mergedFrom.length} chats`}
                         </span>
@@ -345,13 +337,13 @@ export default function SessionSetup({
 
         {combining && (
           <>
-            <div className="mt-6 space-y-3">
+            <div className="panel-grid mt-8">
               {senders.map((sender) => {
                 const slot = assignments[sender] ?? 'separate'
                 return (
                   <div
                     key={sender}
-                    className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.09] bg-[#121218] px-4 py-3"
+                    className="flex flex-wrap items-center gap-3 px-4 py-3"
                   >
                     <span className="flex min-w-0 flex-1 items-center gap-2">
                       <span className="truncate text-sm font-semibold text-[#f2f2f5]">{sender}</span>
@@ -359,7 +351,7 @@ export default function SessionSetup({
                         <PlatformBadge key={p} platform={p} />
                       ))}
                     </span>
-                    <span className="flex gap-1.5">
+                    <span className="segmented">
                       {(
                         [
                           ['p0', persons[0].name.trim() || 'Person 1'],
@@ -367,15 +359,7 @@ export default function SessionSetup({
                           ['separate', 'Keep separate'],
                         ] as [Slot, string][]
                       ).map(([value, label]) => (
-                        <button
-                          key={value}
-                          onClick={() => assign(sender, value)}
-                          className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                            slot === value
-                              ? 'border-[#8b7cf5] bg-[#8b7cf5]/[0.15] text-[#d9d4fb]'
-                              : 'border-white/[0.09] text-[#63636e] hover:border-white/[0.2]'
-                          }`}
-                        >
+                        <button key={value} onClick={() => assign(sender, value)} data-on={slot === value}>
                           {label}
                         </button>
                       ))}
@@ -395,7 +379,7 @@ export default function SessionSetup({
                       used ? 'border-[#8b7cf5]/40 bg-[#8b7cf5]/[0.05]' : 'border-white/[0.09] bg-[#121218]'
                     }`}
                   >
-                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
+                    <p className="card-label">
                       Person {i + 1}
                     </p>
                     <input
@@ -432,7 +416,7 @@ export default function SessionSetup({
             </div>
 
             <div className="mt-4">
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
+              <p className="card-label">
                 Combined chat title
               </p>
               <input

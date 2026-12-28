@@ -326,3 +326,238 @@ body {
 .ask-tool:hover { background: #15151c; }
 .ask-tool .ask-tool-arrow { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 .ask-tool:hover .ask-tool-arrow { transform: translateX(3px); color: #f2f2f5; }
+
+/* ================================================================== */
+/* 2026 refresh: grouped panels with hairline dividers, quiet numbers */
+/* ================================================================== */
+
+/* A row/grid of panels joined by 1px hairlines instead of floating cards. */
+.panel-grid {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.07);
+}
+.panel-grid > * {
+  min-width: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #121218;
+}
+
+/* Card header label: sentence case, readable, not shouty. */
+.card-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #a1a1ab;
+  letter-spacing: 0;
+}
+.card-label-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #63636e;
+}
+
+/* Divided list rows inside a panel. */
+.row-list > * + * {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Section title rule: a short accent tick before the heading. */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title::before {
+  content: '';
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Sidebar: active section from scroll position. */
+.nav-link[data-active='true'] {
+  color: #f2f2f5;
+  background: rgba(139, 124, 245, 0.1);
+  box-shadow: inset 2px 0 0 #8b7cf5;
+}
+
+/* Selectable tile (setup screens). */
+.select-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #121218;
+  padding: 16px 18px;
+  text-align: left;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.select-tile:hover { background: #16161d; }
+.select-tile[data-selected='true'] {
+  background: rgba(139, 124, 245, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(139, 124, 245, 0.55);
+}
+.select-tile:focus-visible {
+  outline: 2px solid #8b7cf5;
+  outline-offset: -2px;
+}
+
+/* Small rounded checkbox used in lists. */
+.check {
+  display: flex;
+  height: 18px;
+  width: 18px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: background-color 160ms, border-color 160ms;
+}
+.check[data-on='true'] {
+  background: #8b7cf5;
+  border-color: #8b7cf5;
+  color: #fff;
+}
+
+/* Segmented filter control. */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #121218;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.segmented > button {
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #a1a1ab;
+  transition: background-color 160ms, color 160ms;
+}
+.segmented > button:hover { color: #f2f2f5; }
+.segmented > button[data-on='true'] {
+  background: #1f1f29;
+  color: #f2f2f5;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Keyboard hint chip */
+.kbd {
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 5px;
+  font-size: 10.5px;
+  color: #a1a1ab;
+}
+
+/* ---- scroll reveal (once, state: content arriving) ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 600ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal[data-in='true'] {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ---- display type: Newsreader for headlines across the app ---- */
+.display {
+  font-family: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* ---- person avatar: initial on a tinted disc ---- */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 0 0 2px #0b0b0f;
+}
+
+/* ---- landing hero scene (plays once; Replay re-runs it) ---- */
+.scene-pop {
+  animation: scene-pop 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes scene-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.scene-out {
+  animation: scene-out 300ms ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes scene-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.scene-cell {
+  background: var(--c);
+  animation: scene-cell 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes scene-cell {
+  from { background: #1c1c25; transform: scale(0.3); opacity: 0.2; }
+  to { background: var(--c); transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-pop, .scene-cell { animation: none !important; }
+  .scene-out { animation: none !important; opacity: 0; }
+}
+
+/* ---- landing bento tiles ---- */
+.bento {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px;
+  background: #121218;
+  min-height: 240px;
+}
+.bento h3 { font-size: 15px; font-weight: 600; color: #f2f2f5; }
+.bento > p { font-size: 13px; line-height: 1.6; color: #80808b; max-width: 42ch; }
+.bento .bento-visual { margin-top: auto; padding-top: 20px; }
+
+/* ---- dropzone ---- */
+.dropzone {
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dropzone[data-active='true'] {
+  border-color: rgba(139, 124, 245, 0.7);
+  box-shadow: 0 0 0 4px rgba(139, 124, 245, 0.12);
+}
+.dropzone[data-active='true'] .dropzone-icon {
+  transform: translateY(-2px);
+}
+.dropzone-icon { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* ---- command menu (cmdk) on the dark theme ---- */
+[data-slot='command-input-wrapper'] {
+  height: 52px !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+  padding: 0 16px;
+}
+[data-slot='command-input'],
+[data-slot='command-input']:focus,
+[data-slot='command-input']:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}

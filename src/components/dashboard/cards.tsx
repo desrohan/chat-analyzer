@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { useInView } from '@/hooks/use-in-view'
+import { CountUp } from '@/components/CountUp'
 
 /** Categorical palette for people in charts (data viz only, per DESIGN.md). */
 export const PERSON_COLORS = [
@@ -28,11 +30,12 @@ export function Section({
   subtitle?: string
   children: ReactNode
 }) {
+  const { ref, inView } = useInView<HTMLElement>()
   return (
-    <section id={id} className="rise-in scroll-mt-24 space-y-4">
+    <section ref={ref} id={id} data-in={inView} className="reveal scroll-mt-24 space-y-5">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-[#f2f2f5]">{title}</h2>
-        {subtitle && <p className="mt-1 max-w-[65ch] text-[13px] leading-relaxed text-[#63636e]">{subtitle}</p>}
+        <h2 className="display text-[28px] leading-tight text-[#f2f2f5]">{title}</h2>
+        {subtitle && <p className="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-[#80808b]">{subtitle}</p>}
       </div>
       {children}
     </section>
@@ -47,7 +50,7 @@ export function Card({
   className?: string
 }) {
   return (
-    <div className={cn('surface interactive rounded-2xl p-5', className)}>{children}</div>
+    <div className={cn('surface rounded-2xl p-5', className)}>{children}</div>
   )
 }
 
@@ -64,12 +67,12 @@ export function StatCard({
 }) {
   return (
     <Card className="min-w-0">
-      <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">{label}</p>
-      <p
-        className="tnum mt-2 truncate text-[28px] font-bold leading-none"
-        style={{ color: accent ?? '#f2f2f5' }}
-      >
-        {value}
+      <p className="flex items-center gap-2 text-[12.5px] font-medium text-[#a1a1ab]">
+        {accent && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: accent }} />}
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="tnum mt-3 truncate text-[26px] font-semibold leading-none tracking-[-0.02em] text-[#f2f2f5]">
+        <CountUp value={value} />
       </p>
       {sub && <p className="mt-2 text-xs leading-relaxed text-[#63636e]">{sub}</p>}
     </Card>

@@ -37,45 +37,50 @@ export default function Dropzone({ busy, progress, onFiles }: Props) {
         setActive(false)
         if (e.dataTransfer.files.length > 0) onFiles(e.dataTransfer.files)
       }}
+      data-active={active}
       className={cn(
-        'surface interactive relative flex flex-col items-center justify-center gap-4 rounded-[20px] border-dashed px-8 py-12 text-center',
-        active && 'dropzone-active',
-        busy && 'pointer-events-none opacity-70',
+        'dropzone relative rounded-2xl border border-white/[0.09] bg-[#121218] p-2 text-left',
+        busy && 'pointer-events-none',
       )}
-      style={{ borderStyle: 'dashed', borderWidth: 1.5 }}
     >
-      {!busy && (
-        <UploadCloud className="h-7 w-7 text-[#8b7cf5]" strokeWidth={1.5} />
-      )}
-      {busy ? (
-        <div className="w-full max-w-sm">
-          <p className="text-base font-semibold text-[#f2f2f5]">Parsing your chats</p>
-          <Progress value={progress ? pct : null} className="mt-4 h-1.5 bg-white/[0.08] [&>div]:bg-[#8b7cf5]" />
-          <p className="mt-2 truncate text-xs text-[#63636e]">
-            {progress
-              ? `${PHASE_LABELS[progress.phase]} (${progress.current}/${progress.total}) — ${progress.label}`
-              : 'Getting started…'}
-          </p>
-        </div>
-      ) : (
-        <div>
-          <p className="text-base font-semibold text-[#f2f2f5]">Drop your export here</p>
-          <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-[#63636e]">
-            Instagram export .zip, loose message_*.json files, a WhatsApp chat .txt, or a whole folder.
-            Detected automatically, parsed in your browser, never uploaded.
-          </p>
-        </div>
-      )}
-      {!busy && (
-        <div className="flex flex-wrap items-center justify-center gap-2.5">
-          <button onClick={() => fileRef.current?.click()} className="btn btn-primary">
-            Choose files
-          </button>
-          <button onClick={() => folderRef.current?.click()} className="btn btn-secondary">
-            <FolderOpen className="h-4 w-4" strokeWidth={1.75} /> Choose folder
-          </button>
-        </div>
-      )}
+      <div className="flex flex-col gap-4 rounded-[12px] border border-white/[0.05] bg-[#0f0f14] px-5 py-5 sm:flex-row sm:items-center">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#8b7cf5]/30 bg-[#8b7cf5]/10">
+          <UploadCloud className="dropzone-icon h-5 w-5 text-[#c7bdfc]" strokeWidth={1.75} />
+        </span>
+        {busy ? (
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-[#f2f2f5]">Parsing your chats</p>
+            <Progress value={progress ? pct : null} className="mt-3 h-1 bg-white/[0.08] [&>div]:bg-[#8b7cf5]" />
+            <p className="mt-2 truncate text-xs text-[#63636e]">
+              {progress
+                ? `${PHASE_LABELS[progress.phase]} (${progress.current}/${progress.total}): ${progress.label}`
+                : 'Getting started'}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold text-[#f2f2f5]">{active ? 'Let go to start' : 'Drop your export here'}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-[#63636e]">
+                Instagram .zip or .json, WhatsApp .txt, or a whole folder. Parsed in your browser, never uploaded.
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <button onClick={() => fileRef.current?.click()} className="btn btn-primary !px-4 !py-2 text-[13px]">
+                Choose files
+              </button>
+              <button
+                onClick={() => folderRef.current?.click()}
+                className="btn btn-secondary !px-3 !py-2 text-[13px]"
+                aria-label="Choose folder"
+                title="Choose a folder"
+              >
+                <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
       <input
         ref={fileRef}
         type="file"

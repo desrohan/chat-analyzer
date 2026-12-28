@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   Newspaper,
   Scale,
+  Search,
   Smile,
 } from 'lucide-react'
 import type { ChatContext, Conversation, Platform } from '@/types'
@@ -26,6 +27,8 @@ import type { NarrativeReport } from '@/lib/llm/schema'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CompatibilitySection } from '@/components/dashboard/Compatibility'
 import { ReportSection } from '@/components/dashboard/ReportSection'
+import { ChatCover } from '@/components/dashboard/ChatCover'
+import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { AskSection, type AskTurnState } from '@/components/dashboard/ask/AskSection'
 import { askAvailable } from '@/lib/ask/client'
 import {
@@ -34,7 +37,6 @@ import {
   EngagementSection,
   InsightsSection,
   LinksSection,
-  OverviewSection,
   RatiosSection,
   SentimentSection,
   StreaksSection,
@@ -47,9 +49,9 @@ const NAV = [
   {
     group: null,
     items: [
+      { id: 'overview', label: 'Overview', icon: LayoutDashboard },
       { id: 'report', label: 'The Report', icon: Newspaper },
       { id: 'ask', label: 'Ask your chat', icon: MessageCircleQuestion },
-      { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     ],
   },
   {
@@ -88,6 +90,12 @@ const RANGE_LABELS: Record<RangeKey, string> = {
   '365': 'Last year',
   '90': 'Last 90 days',
   '30': 'Last 30 days',
+}
+
+const PLATFORM_LABEL: Record<Platform, string> = {
+  instagram: 'Instagram',
+  whatsapp: 'WhatsApp',
+  merged: 'Instagram + WhatsApp',
 }
 
 const PLATFORM_BADGE: Record<Platform, string> = {
@@ -138,6 +146,22 @@ export default function Dashboard({
     return conv.messages.filter((m) => m.timestamp >= cutoff)
   }, [conv, range])
 
+  // sidebar highlights whichever section is crossing the upper third of the viewport
+  const [activeId, setActiveId] = useState('overview')
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    const els = [...document.querySelectorAll<HTMLElement>('main section[id]')]
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.filter((e) => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top)[0]
+        if (hit) setActiveId(hit.target.id)
+      },
+      { rootMargin: '-20% 0px -70% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [conv.id, askOn])
+
   const analysis = useMemo(() => computeAnalysis(filtered), [filtered])
   const insights = useMemo(() => computeInsights(analysis), [analysis])
   const people = analysis.people.map((p) => p.name)
@@ -165,9 +189,15 @@ export default function Dashboard({
     <div className="grain flex min-h-screen">
       {/* sidebar */}
       <aside className="sticky top-0 z-10 hidden h-screen w-60 shrink-0 flex-col border-r border-white/[0.07] bg-[#0e0e13] px-4 py-6 lg:flex">
-        <div className="mb-8 flex items-center gap-2 px-1">
+        <div className="mb-6 flex items-center gap-2 px-1">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#8b7cf5]" />
           <span className="text-sm font-bold tracking-tight text-[#f2f2f5]">Chat Analyzer</span>
+        </div>
+        <div className="mb-6 rounded-xl border border-white/[0.07] bg-[#121218] px-3 py-2.5">
+          <p className="truncate text-[13px] font-medium text-[#f2f2f5]">{conv.title}</p>
+          <p className="tnum mt-0.5 truncate text-[11px] text-[#63636e]">
+            {PLATFORM_LABEL[conv.platform]} · {conv.messages.length.toLocaleString()} messages
+          </p>
         </div>
         <nav className="flex-1 space-y-6 overflow-y-auto">
           {NAV.map((g, gi) => (
@@ -179,7 +209,7 @@ export default function Dashboard({
               )}
               <div className="space-y-0.5">
                 {g.items.filter((item) => item.id !== 'ask' || askOn).map((item) => (
-                  <a key={item.id} href={`#${item.id}`} className="nav-link">
+                  <a key={item.id} href={`#${item.id}`} className="nav-link" data-active={activeId === item.id}>
                     <item.icon className="h-3.5 w-3.5" strokeWidth={1.75} />
                     {item.label}
                   </a>
@@ -196,13 +226,13 @@ export default function Dashboard({
       {/* main */}
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
         {/* top bar */}
-        <div className="sticky top-0 z-10 -mx-4 mb-8 border-b border-white/[0.07] bg-[#0b0b0f]/95 px-4 py-3 sm:-mx-8 sm:px-8">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button onClick={onReset} className="btn btn-secondary !px-3 !py-2 text-xs">
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} /> New analysis
+        <div className="sticky top-0 z-10 -mx-4 mb-10 border-b border-white/[0.07] bg-[#0b0b0f] px-4 py-2.5 sm:-mx-8 sm:px-8">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <button onClick={onReset} className="btn btn-secondary shrink-0 !px-2.5 !py-2 text-xs sm:!px-3" aria-label="New analysis">
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} /> <span className="hidden sm:inline">New analysis</span>
             </button>
             <Select value={convId} onValueChange={setConvId}>
-              <SelectTrigger className="h-9 w-56 rounded-[10px] border-white/[0.09] bg-[#17171f] text-sm text-[#f2f2f5]">
+              <SelectTrigger className="h-9 min-w-0 flex-1 rounded-[10px] sm:w-56 sm:flex-none border-white/[0.09] bg-[#17171f] text-sm text-[#f2f2f5]">
                 <SelectValue placeholder="Pick a conversation" />
               </SelectTrigger>
               <SelectContent className="border-white/[0.09] bg-[#17171f] text-[#f2f2f5]">
@@ -219,7 +249,7 @@ export default function Dashboard({
               </SelectContent>
             </Select>
             <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
-              <SelectTrigger className="h-9 w-36 rounded-[10px] border-white/[0.09] bg-[#17171f] text-sm text-[#f2f2f5]">
+              <SelectTrigger className="h-9 w-[118px] shrink-0 rounded-[10px] sm:w-36 border-white/[0.09] bg-[#17171f] text-sm text-[#f2f2f5]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="border-white/[0.09] bg-[#17171f] text-[#f2f2f5]">
@@ -229,16 +259,25 @@ export default function Dashboard({
               </SelectContent>
             </Select>
             <button
+              onClick={() => setMenuOpen(true)}
+              className="ml-auto hidden h-9 w-64 items-center gap-2 rounded-[10px] border border-white/[0.09] bg-[#121218] px-3 text-left text-[13px] text-[#63636e] transition-colors hover:border-white/[0.16] hover:text-[#a1a1ab] md:flex"
+            >
+              <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {askOn ? 'Jump or ask anything' : 'Jump to a section'}
+              <span className="kbd ml-auto">⌘K</span>
+            </button>
+            <button
               onClick={exportPdf}
               disabled={exporting}
-              className="btn btn-primary ml-auto !px-3.5 !py-2 text-xs disabled:opacity-60"
+              className="btn btn-primary ml-auto shrink-0 !px-2.5 !py-2 text-xs disabled:opacity-60 sm:!px-3.5 md:ml-0"
+              aria-label="Export PDF"
             >
               {exporting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
               ) : (
                 <FileDown className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
-              {exporting ? 'Building report…' : 'Export PDF'}
+              <span className="hidden sm:inline">{exporting ? 'Building report' : 'Export PDF'}</span>
             </button>
           </div>
         </div>
@@ -251,7 +290,8 @@ export default function Dashboard({
           </div>
         )}
 
-        <div className="space-y-14 pb-24">
+        <div className="mx-auto max-w-[1100px] space-y-16 pb-24">
+          <ChatCover conv={conv} a={analysis} rangeLabel={RANGE_LABELS[range]} />
           <ReportSection
             key={conv.id}
             conv={conv}
@@ -274,7 +314,6 @@ export default function Dashboard({
               onConsent={() => setAskConsent(true)}
             />
           )}
-          <OverviewSection a={analysis} />
           <CompatibilitySection insights={insights} />
           <RatiosSection a={analysis} />
           <StreaksSection a={analysis} />
@@ -287,6 +326,19 @@ export default function Dashboard({
           <InsightsSection a={analysis} />
         </div>
       </main>
+
+      <CommandMenu
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        nav={NAV.flatMap((g) => g.items).filter((i) => i.id !== 'ask' || askOn)}
+        conversations={conversations}
+        currentId={conv.id}
+        askOn={askOn}
+        onConversation={setConvId}
+        onExport={() => void exportPdf()}
+        onReset={onReset}
+        onGuide={onOpenGuide}
+      />
     </div>
   )
 }

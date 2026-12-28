@@ -209,6 +209,21 @@ export function AskSection({
     }
   }
 
+  // the ⌘K menu can start a question from anywhere on the page
+  const runFromMenu = useRef<(d: { preset?: string; text?: string }) => void>(() => {})
+  runFromMenu.current = (d) => {
+    document.getElementById('ask')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (d.text) return request(fromText(d.text))
+    const preset =
+      d.preset === 'gift' ? GIFT_PRESET : d.preset === 'trip' ? TRIP_PRESET : QUICK_PRESETS.find((p) => p.id === d.preset)
+    if (preset) request(fromPreset(preset, preset === GIFT_PRESET ? giftFor : undefined))
+  }
+  useEffect(() => {
+    const on = (e: Event) => runFromMenu.current((e as CustomEvent).detail)
+    window.addEventListener('ask:run', on)
+    return () => window.removeEventListener('ask:run', on)
+  }, [])
+
   function submitDraft() {
     const q = draft.trim()
     if (!q || busy) return
@@ -226,7 +241,7 @@ export function AskSection({
   return (
     <section id="ask" className="rise-in scroll-mt-24 space-y-4">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-[#f2f2f5]">Ask your chat</h2>
+        <h2 className="display text-[28px] leading-tight text-[#f2f2f5]">Ask your chat</h2>
         <p className="mt-1 max-w-[65ch] text-[13px] leading-relaxed text-[#63636e]">
           Ask anything about this chat. Your device searches all of it and sends only the messages that matter for
           your question to the AI, never the whole chat.

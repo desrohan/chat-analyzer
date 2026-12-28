@@ -26,88 +26,6 @@ import {
 const GRID = 'rgba(255,255,255,0.06)'
 
 /* ------------------------------------------------------------------ */
-/* Overview                                                            */
-/* ------------------------------------------------------------------ */
-export function OverviewSection({ a }: { a: Analysis }) {
-  return (
-    <Section
-      id="overview"
-      title="Overview"
-      subtitle="The headline numbers for this conversation. Everything below digs into one slice of these."
-    >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total messages" value={fmtNum(a.totalMessages)} sub={`${a.messagesPerDay} per day on average`} />
-        <StatCard
-          label="Longest streak"
-          value={a.streaks.longest ? `${a.streaks.longest.days} days` : '—'}
-          sub={a.streaks.current > 0 ? `Current streak: ${a.streaks.current} days` : 'No active streak right now'}
-          accent="#e8b44f"
-        />
-        <StatCard
-          label="Momentum"
-          value={a.momentum?.label ?? '—'}
-          sub={
-            a.momentum
-              ? `${a.momentum.pctChange >= 0 ? '+' : ''}${a.momentum.pctChange}% messages vs the previous 30 days`
-              : 'Not enough data to compare months yet'
-          }
-          accent={
-            a.momentum?.label === 'Growing'
-              ? '#4ade80'
-              : a.momentum?.label === 'Fading'
-                ? '#f87171'
-                : '#8b7cf5'
-          }
-        />
-        <StatCard
-          label="Engagement match"
-          value={a.matchScore != null ? `${a.matchScore}%` : '—'}
-          sub="How balanced reply speed, initiations and double texts are"
-          accent="#8b7cf5"
-        />
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Card>
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">First message</p>
-          {a.firstMessage ? (
-            <>
-              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#d4d4dc]">
-                “{a.firstMessage.text ?? 'Media message'}”
-              </p>
-              <p className="mt-2 text-xs text-[#63636e]">
-                {a.firstMessage.sender}, {new Date(a.firstMessage.timestamp).toLocaleDateString()}
-              </p>
-            </>
-          ) : (
-            <p className="mt-2 text-sm text-[#63636e]">No messages in this range.</p>
-          )}
-        </Card>
-        <Card>
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">Busiest day ever</p>
-          {a.busiestDay ? (
-            <>
-              <p className="tnum mt-2 text-[28px] font-bold leading-none text-[#f2f2f5]">
-                {fmtNum(a.busiestDay.count)} <span className="text-sm font-medium text-[#63636e]">messages</span>
-              </p>
-              <p className="mt-2 text-xs text-[#63636e]">{a.busiestDay.day}</p>
-            </>
-          ) : (
-            <p className="mt-2 text-sm text-[#63636e]">—</p>
-          )}
-          {a.longestSession && (
-            <p className="mt-3 border-t border-white/[0.07] pt-3 text-xs leading-relaxed text-[#63636e]">
-              Longest marathon session: <b className="text-[#a1a1ab]">{fmtNum(a.longestSession.messages)} messages</b>{' '}
-              over {a.longestSession.hours}h, {a.longestSession.start}
-            </p>
-          )}
-        </Card>
-      </div>
-    </Section>
-  )
-}
-
-/* ------------------------------------------------------------------ */
 /* Ratios                                                              */
 /* ------------------------------------------------------------------ */
 export function RatiosSection({ a }: { a: Analysis }) {
@@ -124,8 +42,9 @@ export function RatiosSection({ a }: { a: Analysis }) {
       title="Ratios"
       subtitle="Who carries the conversation. Bars show total messages per person; the panels break that down into words, media and links."
     >
-      <div className="grid gap-3 lg:grid-cols-5">
+      <div className="panel-grid lg:grid-cols-5">
         <Card className="lg:col-span-3">
+          <p className="card-label mb-3">Messages per person</p>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={data} barGap={2}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
@@ -140,16 +59,16 @@ export function RatiosSection({ a }: { a: Analysis }) {
             </BarChart>
           </ResponsiveContainer>
         </Card>
-        <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-1">
+        <div className="row-list flex flex-col lg:col-span-2">
           {a.people.map((p, i) => (
-            <Card key={p.name} className="flex items-center justify-between">
+            <Card key={p.name} className="flex flex-1 items-center justify-between gap-4">
               <div>
                 <PersonDot name={p.name} color={personColor(i)} />
                 <p className="mt-1.5 text-xs leading-relaxed text-[#63636e]">
                   {fmtNum(p.words)} words · avg {p.avgWordsPerMsg.toFixed(1)} words per message · {fmtNum(p.media + p.voice)} media · {p.links} links
                 </p>
               </div>
-              <p className="tnum text-xl font-bold" style={{ color: personColor(i) }}>
+              <p className="tnum text-2xl font-semibold tracking-[-0.02em] text-[#f2f2f5]">
                 {a.totalMessages ? Math.round((p.messages / a.totalMessages) * 100) : 0}%
               </p>
             </Card>
@@ -170,7 +89,7 @@ export function StreaksSection({ a }: { a: Analysis }) {
       title="Streaks and dry spells"
       subtitle="A streak counts consecutive days with at least one message. Dry spells are the gaps between streaks, and who ended them."
     >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="panel-grid grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Longest streak"
           value={a.streaks.longest ? `${a.streaks.longest.days} days` : '—'}
@@ -197,15 +116,16 @@ export function StreaksSection({ a }: { a: Analysis }) {
       </div>
       {a.streaks.drySpells.length > 0 && (
         <Card>
-          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
-            Longest silences, ranked
-          </p>
-          <div className="space-y-2">
+          <p className="mb-3 card-label">Longest silences, ranked</p>
+          <div className="row-list -mx-5 border-t border-white/[0.06]">
             {a.streaks.drySpells.map((d, i) => (
-              <div key={i} className="flex items-center justify-between rounded-lg bg-white/[0.04] px-3 py-2 text-xs">
-                <span className="tnum text-[#a1a1ab]">{d.start} to {d.end}</span>
+              <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13px]">
+                <span className="tnum text-[#a1a1ab]">
+                  <span className="mr-3 text-[#4a4a55]">{String(i + 1).padStart(2, '0')}</span>
+                  {d.start} to {d.end}
+                </span>
                 <span className="text-[#63636e]">
-                  <b className="font-semibold text-[#f87171]">{d.days} quiet days</b>
+                  <b className="tnum font-medium text-[#f2f2f5]">{d.days} quiet days</b>
                   {d.brokenBy && <>, broken by <b className="font-medium text-[#d4d4dc]">{d.brokenBy}</b></>}
                 </span>
               </div>
@@ -237,7 +157,7 @@ export function ActivitySection({ a, people }: { a: Analysis; people: string[] }
     >
       <Card>
         <div className="mb-2 flex flex-wrap items-center gap-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">Message trends</p>
+          <p className="card-label">Message trends</p>
           <span className="flex gap-3">
             {people.map((n, i) => (
               <PersonDot key={n} name={n} color={personColor(i)} />
@@ -262,7 +182,7 @@ export function ActivitySection({ a, people }: { a: Analysis; people: string[] }
       </Card>
 
       <Card>
-        <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
+        <p className="mb-3 card-label">
           Hour by weekday heatmap <span className="ml-2 normal-case tracking-normal text-[#4a4a55]">(brighter means more messages)</span>
         </p>
         <div className="overflow-x-auto">
@@ -307,7 +227,7 @@ export function WordsSection({ a }: { a: Analysis }) {
       title="Word clouds"
       subtitle="Each person's signature vocabulary. Bigger words are used more often; filler words like “the” and “lol” are filtered out."
     >
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="panel-grid lg:grid-cols-2">
         {a.people.map((p, i) => (
           <Card key={p.name}>
             <p className="mb-3"><PersonDot name={p.name} color={personColor(i)} /></p>
@@ -349,7 +269,7 @@ export function EmojisSection({ a }: { a: Analysis }) {
       title="Emojis"
       subtitle="The emojis each person reaches for most, with usage counts. This is your data, not decoration."
     >
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="panel-grid lg:grid-cols-2">
         {a.people.map((p, i) => (
           <Card key={p.name}>
             <p className="mb-3"><PersonDot name={p.name} color={personColor(i)} /></p>
@@ -358,7 +278,7 @@ export function EmojisSection({ a }: { a: Analysis }) {
                 {p.topEmojis.map((e) => (
                   <span
                     key={e.emoji}
-                    className="flex items-center gap-1.5 rounded-lg bg-white/[0.04] px-3 py-1.5 text-lg"
+                    className="flex items-center gap-1.5 rounded-lg border border-white/[0.06] px-2.5 py-1 text-lg"
                     title={`${e.count} times`}
                   >
                     {e.emoji}
@@ -423,9 +343,9 @@ export function EngagementSection({ a, people }: { a: Analysis; people: string[]
     <Section
       id="engagement"
       title="Engagement"
-      subtitle="Reply speed counts only real replies: the other person was away (5+ minutes) and answered within a day — rapid back-and-forth while you're both online is shown separately as live pace. Initiations count who speaks first after a long silence. A double text is messaging again before getting a reply."
+      subtitle="Reply speed counts only real replies: the other person was away (5+ minutes) and answered within a day. Rapid back-and-forth while you're both online is shown separately as live pace. Initiations count who speaks first after a long silence. A double text is messaging again before getting a reply."
     >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="panel-grid grid-cols-2 lg:grid-cols-4">
         {a.people.map((p, i) => (
           <StatCard
             key={`lat-${p.name}`}
@@ -454,12 +374,12 @@ export function EngagementSection({ a, people }: { a: Analysis; people: string[]
         ))}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="panel-grid lg:grid-cols-2">
         <Card>
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
+          <p className="mb-1 card-label">
             Reply time trend
           </p>
-          <p className="mb-2 text-xs text-[#4a4a55]">
+          <p className="card-label-sub mb-3">
             Median minutes per month, counting replies after the other person was away 5+ minutes. Rising lines mean slower replies.
           </p>
           {a.replyTrend.length > 1 ? (
@@ -480,16 +400,14 @@ export function EngagementSection({ a, people }: { a: Analysis; people: string[]
         </Card>
 
         <Card>
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
+          <p className="mb-1 card-label">
             Double texts per month
           </p>
           <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1">
             {a.people.map((p, i) => (
-              <p key={p.name} className="text-sm text-[#63636e]">
-                <b className="tnum text-lg font-bold" style={{ color: personColor(i) }}>
-                  {fmtNum(p.doubleTexts)}
-                </b>{' '}
-                total by {p.name}
+              <p key={p.name} className="flex items-center gap-1.5 text-xs text-[#63636e]">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: personColor(i) }} />
+                <b className="tnum text-sm font-semibold text-[#f2f2f5]">{fmtNum(p.doubleTexts)}</b> by {p.name}
               </p>
             ))}
           </div>
@@ -512,10 +430,15 @@ export function EngagementSection({ a, people }: { a: Analysis; people: string[]
       </div>
 
       {a.matchScore != null && (
-        <Card className="flex flex-col items-center gap-2 py-8">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">Engagement match score</p>
-          <p className="tnum text-6xl font-bold text-[#8b7cf5]">{a.matchScore}%</p>
-          <p className="max-w-md text-center text-xs leading-relaxed text-[#63636e]">
+        <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+          <div className="shrink-0">
+            <p className="card-label">Engagement match</p>
+            <p className="tnum mt-1 text-4xl font-semibold tracking-[-0.03em] text-[#f2f2f5]">{a.matchScore}%</p>
+          </div>
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.06] sm:max-w-xs">
+            <div className="h-full rounded-full bg-[#8b7cf5]" style={{ width: `${a.matchScore}%` }} />
+          </div>
+          <p className="max-w-sm text-xs leading-relaxed text-[#63636e]">
             An average of three balances: reply speed, double texting and who starts conversations.
             100% means perfectly matched energy.
           </p>
@@ -538,9 +461,9 @@ export function SentimentSection({ a, people }: { a: Analysis; people: string[] 
     <Section
       id="sentiment"
       title="Sentiment"
-      subtitle="Positivity is the share of emotional words that lean positive, from a fixed lexicon. Emoji are deliberately not scored — usage varies too much between people. Read it as a rough direction, not a diagnosis."
+      subtitle="Positivity is the share of emotional words that lean positive, from a fixed lexicon. Emoji are deliberately not scored, because usage varies too much between people. Read it as a rough direction, not a diagnosis."
     >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="panel-grid grid-cols-2 lg:grid-cols-4">
         {a.people.map((p, i) => (
           <StatCard
             key={p.name}
@@ -561,12 +484,12 @@ export function SentimentSection({ a, people }: { a: Analysis; people: string[] 
         ))}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="panel-grid lg:grid-cols-2">
         <Card>
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
+          <p className="mb-1 card-label">
             Sentiment trend
           </p>
-          <p className="mb-2 text-xs text-[#4a4a55]">Percent of emotional weight that is positive, per month.</p>
+          <p className="card-label-sub mb-3">Percent of emotional weight that is positive, per month.</p>
           {a.sentimentTrend.length > 1 ? (
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={a.sentimentTrend}>
@@ -585,10 +508,10 @@ export function SentimentSection({ a, people }: { a: Analysis; people: string[] 
         </Card>
 
         <Card>
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#63636e]">
+          <p className="mb-1 card-label">
             Signature sentiment words
           </p>
-          <p className="mb-2 text-xs text-[#4a4a55]">How often a word appears, weighted by how emotional it is.</p>
+          <p className="card-label-sub mb-3">How often a word appears, weighted by how emotional it is.</p>
           {wordData.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={wordData} layout="vertical" barCategoryGap={4}>
@@ -622,7 +545,7 @@ export function InsightsSection({ a }: { a: Analysis }) {
       title="Late night and reactions"
       subtitle="Night owl share is the percentage of messages sent between midnight and 5am. Reactions count emoji responses given and received."
     >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="panel-grid grid-cols-2 lg:grid-cols-4">
         {a.people.map((p, i) => (
           <StatCard
             key={`ln-${p.name}`}

@@ -71,18 +71,20 @@ export default function Privacy() {
         </Link>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 pb-24 pt-10">
-        <h1 className="text-3xl font-bold tracking-[-0.02em] text-[#f2f2f5]">Privacy policy</h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#a1a1ab]">
-          Last updated August 2026. Written in plain language because the whole point is that you
+      <main className="relative z-[1] mx-auto max-w-3xl px-4 pb-24 pt-10">
+        <h1 className="display text-[44px] leading-[1.05] text-[#f2f2f5]">
+          Privacy, in plain words.
+        </h1>
+        <p className="mt-4 max-w-[58ch] text-[15px] leading-relaxed text-[#a1a1ab]">
+          Last updated December 2026. Written in plain language because the whole point is that you
           should actually read it.
         </p>
 
-        <div className="mt-10 space-y-10">
+        <div className="mt-12 border-t border-white/[0.07]">
           {SECTIONS.map(([title, paragraphs]) => (
-            <section key={title}>
-              <h2 className="text-base font-semibold text-[#f2f2f5]">{title}</h2>
-              <div className="mt-3 space-y-3">
+            <section key={title} className="grid gap-3 border-b border-white/[0.07] py-8 sm:grid-cols-[200px_1fr] sm:gap-8">
+              <h2 className="display text-[20px] leading-snug text-[#f2f2f5]">{title}</h2>
+              <div className="space-y-3">
                 {paragraphs.map((p) => (
                   <p key={p.slice(0, 32)} className="text-sm leading-relaxed text-[#a1a1ab]">
                     {p}
