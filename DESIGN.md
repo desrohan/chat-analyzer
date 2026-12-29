@@ -6,7 +6,7 @@ Refined dark. Precise, quiet, data-first, in the family of Linear, Raycast and V
 ## Structure
 The dashboard is an app with four destinations, not one long page. Each page has one job.
 - **Summary**: the chat at a glance. Cover (platform, date span, title, people, one plain summary sentence), key numbers, "What stands out" findings, a way into Ask and the Report, then Compatibility.
-- **Ask**: a chat screen. Thread in the main column, composer pinned to the bottom, a rail with the Gift finder, the Trip planner and the reading status. Stays mounted when hidden so reading continues and the thread survives page switches.
+- **Ask**: a chat screen. Thread in the main column, composer pinned to the bottom. The Gift finder and Trip planner are ordinary starter questions: in the empty state's list and as chips above the composer, never a separate tool panel. A rail shows reading status on large screens; phones get a slim progress card. Stays mounted when hidden so reading continues and the thread survives page switches.
 - **Report**: the AI-written story, a calm reading page.
 - **Stats**: every chart, one topic at a time (Activity, Replies & effort, Words & emoji, Mood) behind a sticky topic switcher.
 - Every screen is a real route: `/`, `/chats`, `/chats/type`, `/summary`, `/ask`, `/report`, `/stats/:topic`, `/privacy`. Browser Back and the phone's back gesture always go to the previous screen. The session lives in memory only, so a refresh of an app route returns to `/`.

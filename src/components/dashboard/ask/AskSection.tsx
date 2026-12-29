@@ -32,7 +32,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 export interface AskTurnState {
   id: number
@@ -132,10 +131,18 @@ export function AskSection({
     const others = people.filter((p) => p !== 'You')
     return others.length ? others : people
   }, [people])
-  const [giftFor, setGiftFor] = useState(giftCandidates[0] ?? '')
-  useEffect(() => {
-    if (!giftCandidates.includes(giftFor)) setGiftFor(giftCandidates[0] ?? '')
-  }, [giftCandidates, giftFor])
+
+  // gift and trip are just preset questions, so they sit with the other starters
+  const starters = [
+    ...giftCandidates.slice(0, 3).map((name) => ({
+      key: `gift-${name}`,
+      label: `Find a gift for ${name}`,
+      icon: Gift,
+      run: () => request(fromPreset(GIFT_PRESET, name)),
+    })),
+    { key: 'trip', label: 'Plan a trip together', icon: MapPinned, run: () => request(fromPreset(TRIP_PRESET)) },
+    ...QUICK_PRESETS.map((p) => ({ key: p.id, label: p.title, icon: MessageCircleQuestion, run: () => request(fromPreset(p)) })),
+  ]
 
   useEffect(() => {
     if (turns.length) threadEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -215,7 +222,7 @@ export function AskSection({
     if (d.text) return request(fromText(d.text))
     const preset =
       d.preset === 'gift' ? GIFT_PRESET : d.preset === 'trip' ? TRIP_PRESET : QUICK_PRESETS.find((p) => p.id === d.preset)
-    if (preset) request(fromPreset(preset, preset === GIFT_PRESET ? giftFor : undefined))
+    if (preset) request(fromPreset(preset, preset === GIFT_PRESET ? giftCandidates[0] : undefined))
   }
   useEffect(() => {
     const on = (e: Event) => runFromMenu.current((e as CustomEvent).detail)
@@ -259,7 +266,7 @@ export function AskSection({
             Your device searches the whole chat and sends only the messages that matter for your question. Never the whole chat.
           </p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#111113] px-3 py-1.5 text-[12px] text-[#a1a1aa]">
+        <span className="hidden items-center gap-2 rounded-full border border-white/[0.08] bg-[#111113] px-3 py-1.5 text-[12px] text-[#a1a1aa] lg:inline-flex">
           <span className="relative flex h-2 w-2">
             {chip.live && <span className="absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping" style={{ background: chip.color }} />}
             <span className="relative h-2 w-2 rounded-full" style={{ background: chip.color }} />
@@ -272,20 +279,18 @@ export function AskSection({
         {/* conversation */}
         <div className="min-w-0">
           {(status.phase === 'downloading' || status.phase === 'reading' || status.phase === 'saving' || status.phase === 'idle' || status.phase === 'error') && (
-            <div className="mb-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113] lg:hidden">
-              <ReadingCard index={index} status={status} people={people} onStart={() => void index.build()} compact />
-            </div>
+            <MobileReading status={status} onStart={() => void index.build()} />
           )}
 
           {turns.length === 0 ? (
-            <div className="rounded-2xl border border-white/[0.08] bg-[#111113] p-6 sm:p-8">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#111113] p-5 sm:p-8">
               <p className="text-[17px] font-semibold tracking-[-0.02em] text-[#fafafa]">Start with a question</p>
               <p className="mt-1 text-[13px] text-[#8b8b94]">Or pick one of these. Answers quote the messages they are based on.</p>
-              <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                {QUICK_PRESETS.map((p) => (
-                  <button key={p.id} onClick={() => request(fromPreset(p))} disabled={busy} className="suggestion">
-                    <MessageCircleQuestion className="h-4 w-4 shrink-0 text-[#71717a]" strokeWidth={1.75} />
-                    <span>{p.title}</span>
+              <div className="mt-5 grid gap-2 sm:mt-6 sm:grid-cols-2">
+                {starters.map((st) => (
+                  <button key={st.key} onClick={st.run} disabled={busy} className="suggestion">
+                    <st.icon className="h-4 w-4 shrink-0 text-[#71717a]" strokeWidth={1.75} />
+                    <span>{st.label}</span>
                     <ArrowRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#3f3f46]" strokeWidth={1.75} />
                   </button>
                 ))}
@@ -330,7 +335,17 @@ export function AskSection({
           )}
 
           {/* composer: pinned to the bottom of the screen while you scroll the thread */}
-          <div className="sticky bottom-[76px] z-10 mt-8 md:bottom-5">
+          <div className="sticky bottom-[68px] z-10 -mx-2 mt-8 bg-[#09090b] px-2 pb-2 pt-3 md:bottom-0 md:pb-5">
+            {turns.length > 0 && (
+              <div className="no-scrollbar -mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+                {starters.map((st) => (
+                  <button key={st.key} onClick={st.run} disabled={busy} className="ask-chip inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap bg-[#111113]">
+                    <st.icon className="h-3.5 w-3.5 text-[#71717a]" strokeWidth={1.75} />
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -364,48 +379,9 @@ export function AskSection({
           </p>
         </div>
 
-        {/* rail: tools and reading status */}
-        <aside className="space-y-4 lg:sticky lg:top-[76px]">
+        {/* rail: reading status */}
+        <aside className="hidden lg:sticky lg:top-[76px] lg:block">
           <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113]">
-            <div className="border-b border-white/[0.07] p-4">
-              <p className="flex items-center gap-2 text-[14px] font-semibold text-[#fafafa]">
-                <Gift className="h-4 w-4 text-[#8b7cf5]" strokeWidth={1.75} /> {GIFT_PRESET.title}
-              </p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[#8b8b94]">Things they asked for, and things they love.</p>
-              <div className="mt-3 flex gap-2">
-                {giftCandidates.length > 1 && (
-                  <Select value={giftFor} onValueChange={setGiftFor}>
-                    <SelectTrigger className="h-8 min-w-0 flex-1 rounded-lg border-white/[0.08] bg-[#18181b] text-[12.5px] text-[#fafafa]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="border-white/[0.08] bg-[#18181b] text-[#fafafa]">
-                      {giftCandidates.map((p) => (
-                        <SelectItem key={p} value={p}>
-                          For {p}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                <button
-                  onClick={() => request(fromPreset(GIFT_PRESET, giftFor))}
-                  disabled={busy || !giftFor}
-                  className="btn btn-primary shrink-0 !px-3 !py-1.5 text-[12.5px] disabled:opacity-50"
-                >
-                  {giftCandidates.length > 1 ? 'Find' : `Find a gift for ${giftFor}`}
-                </button>
-              </div>
-            </div>
-            <button onClick={() => request(fromPreset(TRIP_PRESET))} disabled={busy} className="group block w-full p-4 text-left transition-colors hover:bg-white/[0.02] disabled:opacity-60">
-              <p className="flex items-center gap-2 text-[14px] font-semibold text-[#fafafa]">
-                <MapPinned className="h-4 w-4 text-[#8b7cf5]" strokeWidth={1.75} /> {TRIP_PRESET.title}
-                <ArrowRight className="ml-auto h-3.5 w-3.5 text-[#3f3f46] transition-transform group-hover:translate-x-0.5 group-hover:text-[#d4d4d8]" strokeWidth={1.75} />
-              </p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[#8b8b94]">Built from places, moods and limits in the chat.</p>
-            </button>
-          </div>
-
-          <div className="hidden overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113] lg:block">
             <ReadingCard index={index} status={status} people={people} onStart={() => void index.build()} compact />
             {status.phase === 'ready' && (
               <div className="p-4">
@@ -448,6 +424,47 @@ export function AskSection({
         </AlertDialogContent>
       </AlertDialog>
     </section>
+  )
+}
+
+/** Phones: a slim progress card instead of the full memory map, so the questions stay in view. */
+function MobileReading({ status, onStart }: { status: IndexStatus; onStart: () => void }) {
+  const idle = status.phase === 'idle' || status.phase === 'error'
+  const pct =
+    status.phase === 'downloading'
+      ? status.modelTotal
+        ? Math.round((status.modelLoaded / status.modelTotal) * 100)
+        : 0
+      : Math.round((status.done / Math.max(1, status.total)) * 100)
+  const label =
+    status.phase === 'error'
+      ? 'Search by meaning could not start'
+      : status.phase === 'idle'
+        ? 'Search by meaning is off'
+        : status.phase === 'downloading'
+          ? 'Getting the reading model'
+          : status.phase === 'saving'
+            ? 'Saving on this device'
+            : 'Reading your chat'
+  return (
+    <div className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111113] p-4 lg:hidden">
+      <div className="flex items-center justify-between gap-3 text-[13px]">
+        <span className="font-medium text-[#fafafa]">{label}</span>
+        {idle ? (
+          <button onClick={onStart} className="btn btn-secondary !px-2.5 !py-1 text-[12px]">
+            {status.phase === 'error' ? 'Try again' : 'Start'}
+          </button>
+        ) : (
+          <span className="tnum text-[#a1a1aa]">{pct}%</span>
+        )}
+      </div>
+      {!idle && (
+        <div className="ask-bar mt-2.5">
+          <span style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      <p className="mt-2 text-[12px] leading-relaxed text-[#71717a]">On your phone, nothing uploaded. You can ask already.</p>
+    </div>
   )
 }
 
