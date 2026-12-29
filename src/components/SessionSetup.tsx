@@ -207,7 +207,7 @@ export default function SessionSetup({
                   disabled={selected.size < 2}
                   className="btn btn-secondary !px-3.5 !py-1.5 text-xs disabled:opacity-50"
                 >
-                  Combine selected ({selected.size})
+                  Combine<span className="hidden sm:inline"> selected</span> ({selected.size})
                 </button>
                 <button
                   onClick={() => {
@@ -269,17 +269,17 @@ export default function SessionSetup({
         {!combining && (
           <>
             {/* search / filter / sort toolbar */}
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-1 sm:min-w-48">
+            <div className="mt-8 grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:flex md:items-center">
+              <div className="relative col-start-1 row-start-1 min-w-0 md:flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#63636e]" strokeWidth={1.75} />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by chat or person"
-                  className="h-9 w-full rounded-[10px] border border-white/[0.09] bg-[#111113] pl-9 pr-3 text-sm text-[#f2f2f5] outline-none placeholder:text-[#4a4a55] focus:border-[#8b7cf5]"
+                  placeholder="Search chats"
+                  className="h-10 w-full rounded-[10px] border border-white/[0.09] bg-[#111113] pl-9 pr-3 text-[16px] md:h-9 md:text-sm text-[#f2f2f5] outline-none placeholder:text-[#4a4a55] focus:border-[#8b7cf5]"
                 />
               </div>
-              <div className="segmented">
+              <div className="segmented segmented-fill col-span-2 row-start-2 min-w-0">
                 {PLATFORM_FILTERS.map(([value, label]) => (
                   <button key={value} onClick={() => setPlatformFilter(value)} data-on={platformFilter === value}>
                     {label}
@@ -289,7 +289,7 @@ export default function SessionSetup({
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
-                className="h-9 rounded-[10px] border border-white/[0.09] bg-[#111113] px-3 text-xs text-[#a1a1ab] outline-none focus:border-[#8b7cf5]"
+                className="col-start-2 row-start-1 h-10 w-[128px] rounded-[10px] border border-white/[0.09] bg-[#111113] px-2.5 text-xs text-[#a1a1ab] outline-none focus:border-[#8b7cf5] md:h-9 md:w-auto"
               >
                 <option value="default">Newest first</option>
                 <option value="most">Most messages</option>
@@ -348,15 +348,16 @@ export default function SessionSetup({
                 return (
                   <div
                     key={sender}
-                    className="flex flex-wrap items-center gap-3 px-4 py-3"
+                    className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
                   >
-                    <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-[#f2f2f5]">{sender}</span>
+                    <span className="flex min-w-0 items-center gap-2 sm:flex-1">
+                      <AvatarStack names={[sender]} size={24} />
+                      <span className="min-w-0 truncate text-sm font-semibold text-[#fafafa]">{sender}</span>
                       {senderPlatforms(selectedConvs, sender).map((p) => (
                         <PlatformBadge key={p} platform={p} />
                       ))}
                     </span>
-                    <span className="segmented">
+                    <span className="segmented segmented-fill">
                       {(
                         [
                           ['p0', persons[0].name.trim() || 'Person 1'],

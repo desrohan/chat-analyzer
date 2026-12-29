@@ -117,7 +117,7 @@ export function SummaryPage({
             All stats <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </button>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
           {findings.map((f) => (
             <button key={f.id} onClick={() => onOpenStats(f.tab)} className="finding group">
               <p className="text-[12px] text-[#71717a]">{f.eyebrow}</p>
@@ -133,7 +133,7 @@ export function SummaryPage({
       </section>
 
       {/* next steps: ask, or read the story */}
-      <section className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
+      <section className="grid gap-3 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         {askOn && (
           <div className="rounded-2xl border border-white/[0.08] bg-[#111113] p-6">
             <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-[#fafafa]">Ask your chat</h2>
@@ -150,7 +150,7 @@ export function SummaryPage({
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="What does she talk about when she is happy?"
-                className="h-9 flex-1 bg-transparent text-sm text-[#fafafa] outline-none placeholder:text-[#52525b]"
+                className="h-9 w-full min-w-0 flex-1 bg-transparent text-sm text-[#fafafa] outline-none placeholder:text-[#52525b]"
               />
               <button type="submit" disabled={!q.trim()} aria-label="Ask" className="btn btn-primary h-9 w-9 justify-center !p-0 disabled:opacity-40">
                 <ArrowUp className="h-4 w-4" strokeWidth={2} />

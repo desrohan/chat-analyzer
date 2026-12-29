@@ -3,6 +3,7 @@ import type { Analysis } from '@/lib/metrics'
 import { fmtNum, StatCard } from '@/components/dashboard/cards'
 import { AvatarStack } from '@/components/dashboard/Avatar'
 import { CountUp } from '@/components/CountUp'
+import { MessageText } from '@/components/MessageText'
 
 const PLATFORM: Record<Platform, string> = {
   instagram: 'Instagram',
@@ -104,7 +105,7 @@ export function ChatCover({ conv, a, rangeLabel }: { conv: Conversation; a: Anal
           {a.firstMessage ? (
             <>
               <p className="display mt-3 line-clamp-3 text-[22px] leading-snug text-[#e4e4ea]">
-                “{a.firstMessage.text ?? 'Media message'}”
+                “{a.firstMessage.text ? <MessageText text={a.firstMessage.text} /> : 'Media message'}”
               </p>
               <p className="mt-3 text-xs text-[#63636e]">
                 {a.firstMessage.sender},{' '}

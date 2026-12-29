@@ -683,3 +683,25 @@ body {
     min-width: 0;
   }
 }
+.segmented > button { white-space: nowrap; flex-shrink: 0; }
+
+/* iOS zooms the page when focusing an input under 16px; keep phone inputs at 16px */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+/* phones: a segmented control that fills its row, options share the width */
+@media (max-width: 639px) {
+  .segmented-fill { display: flex; width: 100%; }
+  .segmented-fill > button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* text fields never force their container wider than the screen */
+input, textarea { min-width: 0; }
+.finding { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 359px) {
+  .segmented-fill > button { padding-left: 4px; padding-right: 4px; font-size: 11.5px; }
+}

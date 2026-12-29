@@ -1,6 +1,7 @@
 import type { AskAnswer, AskIdea, AskQuote } from '@/lib/ask/schema'
 import type { AskMode } from '@/lib/ask/presets'
 import { RichText } from '@/components/dashboard/ReportSection'
+import { MessageText } from '@/components/MessageText'
 import { personColor } from '@/components/dashboard/cards'
 
 const CONFIDENCE: Record<AskAnswer['confidence'], { label: string; color: string }> = {
@@ -26,8 +27,10 @@ function fmtWhen(ts?: number) {
 function Evidence({ q, people }: { q: AskQuote; people: string[] }) {
   const color = personColor(Math.max(0, people.indexOf(q.sender)))
   return (
-    <figure className="border-l-2 py-0.5 pl-3" style={{ borderColor: color }}>
-      <blockquote className="text-[13px] leading-relaxed text-[#d4d4dc]">{q.text}</blockquote>
+    <figure className="min-w-0 border-l-2 py-0.5 pl-3" style={{ borderColor: color }}>
+      <blockquote className="text-[13px] leading-relaxed text-[#d4d4dc]">
+        <MessageText text={q.text} />
+      </blockquote>
       <figcaption className="mt-0.5 text-[11px] text-[#63636e]">
         <span style={{ color }}>{q.sender}</span>
         {q.timestamp != null && <span> · {fmtWhen(q.timestamp)}</span>}
@@ -65,7 +68,7 @@ export function AnswerView({
   let rank = 0
 
   return (
-    <div className="rise-in space-y-6">
+    <div className="rise-in min-w-0 space-y-6 [overflow-wrap:anywhere]">
       <div className="space-y-3">
         {answer.answer
           .split(/\n{2,}/)

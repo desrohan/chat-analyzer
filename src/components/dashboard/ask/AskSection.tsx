@@ -301,7 +301,7 @@ export function AskSection({
               {turns.map((t) => (
                 <div key={t.id} className="space-y-5">
                   <div className="flex justify-end">
-                    <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#27272a] px-4 py-2.5 text-[14px] leading-relaxed text-[#fafafa]">
+                    <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#27272a] px-4 py-2.5 text-[14px] leading-relaxed text-[#fafafa] [overflow-wrap:anywhere]">
                       {t.question}
                     </p>
                   </div>

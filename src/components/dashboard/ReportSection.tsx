@@ -9,6 +9,7 @@ import type { NarrativeReport, NarrativeSection } from '@/lib/llm/schema'
 import { CONTEXT_OPTIONS } from '@/lib/chatContext'
 import { track } from '@/lib/analytics'
 import { personColor } from '@/components/dashboard/cards'
+import { MessageText } from '@/components/MessageText'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -96,7 +97,9 @@ export function QuoteBubble({
           </span>
         )}
       </p>
-      <p className="mt-0.5 text-sm leading-relaxed text-[#d4d4dc]">{text}</p>
+      <p className="mt-0.5 text-sm leading-relaxed text-[#d4d4dc]">
+        <MessageText text={text} />
+      </p>
     </div>
   )
 }
@@ -149,7 +152,7 @@ function NarrativeSectionView({ section, people }: { section: NarrativeSection; 
 
 function ReportBody({ report, people }: { report: NarrativeReport; people: string[] }) {
   return (
-    <div className="rise-in mx-auto max-w-2xl">
+    <div className="rise-in mx-auto max-w-2xl [overflow-wrap:anywhere]">
       <div className="border-b border-white/[0.07] pb-10 pt-4 text-center">
         <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#4a4a55]">
           The full story, as told by the data
