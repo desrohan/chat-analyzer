@@ -18,12 +18,10 @@ export function StatsPage({
   a,
   tab,
   onTab,
-  rangeControl,
 }: {
   a: Analysis
   tab: StatsTab
   onTab: (t: StatsTab) => void
-  rangeControl: React.ReactNode
 }) {
   const people = a.people.map((p) => p.name)
   return (
@@ -33,8 +31,6 @@ export function StatsPage({
           <h1 className="display text-[32px] leading-tight text-[#fafafa]">Stats</h1>
           <p className="mt-1.5 text-[14px] text-[#8b8b94]">Every number behind the summary, one topic at a time.</p>
         </div>
-        {/* on phones the range lives here; on larger screens it is in the app bar */}
-        <div className="shrink-0 pt-1 md:hidden">{rangeControl}</div>
       </div>
 
       {/* topic switcher: four equal columns on phones (always fits), a row of pills above that */}

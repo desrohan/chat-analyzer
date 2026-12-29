@@ -69,11 +69,11 @@ export default function ContextPicker({
           })}
         </div>
 
-        <div className="mt-8 flex items-center gap-4">
-          <button onClick={() => onSelect(selected)} className="btn btn-primary">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <button onClick={() => onSelect(selected)} className="btn btn-primary h-12 w-full justify-center whitespace-nowrap sm:h-auto sm:w-auto">
             Open the dashboard <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
           </button>
-          <p className="text-xs text-[#4a4a55]">Everything so far happened on your device.</p>
+          <p className="text-center text-xs text-[#52525b] sm:text-left">Everything so far happened on your device.</p>
         </div>
       </main>
     </div>

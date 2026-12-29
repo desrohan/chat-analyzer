@@ -1,4 +1,4 @@
-import { BookOpen, Check, ChevronsUpDown, Plus } from 'lucide-react'
+import { BookOpen, Check, ChevronsUpDown, FileDown, Plus } from 'lucide-react'
 import type { Conversation, Platform } from '@/types'
 import {
   DropdownMenu,
@@ -24,12 +24,14 @@ export function ChatSwitcher({
   conversations,
   currentId,
   onSelect,
+  onExport,
   onReset,
   onGuide,
 }: {
   conversations: Conversation[]
   currentId: string
   onSelect: (id: string) => void
+  onExport: () => void
   onReset: () => void
   onGuide: () => void
 }) {
@@ -67,6 +69,9 @@ export function ChatSwitcher({
           ))}
         </div>
         <DropdownMenuSeparator className="my-1.5 bg-white/[0.06]" />
+        <DropdownMenuItem onSelect={onExport} className={ITEM}>
+          <FileDown className="h-4 w-4 text-[#71717a]" strokeWidth={1.75} /> Download PDF report
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onReset} className={ITEM}>
           <Plus className="h-4 w-4 text-[#71717a]" strokeWidth={1.75} /> New analysis
         </DropdownMenuItem>

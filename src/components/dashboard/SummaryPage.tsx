@@ -85,7 +85,6 @@ export function SummaryPage({
   hasReport,
   onOpenStats,
   onOpenReport,
-  rangeControl,
 }: {
   conv: Conversation
   a: Analysis
@@ -95,8 +94,6 @@ export function SummaryPage({
   hasReport: boolean
   onOpenStats: (tab: StatsTab) => void
   onOpenReport: () => void
-  /** shown on phones only; larger screens have it in the app bar */
-  rangeControl: React.ReactNode
 }) {
   const findings = useMemo(() => computeFindings(a), [a])
   const people = a.people.map((p) => p.name)
@@ -106,7 +103,6 @@ export function SummaryPage({
   return (
     <div className="space-y-14">
       <div>
-        <div className="-mt-2 mb-4 flex justify-end md:hidden">{rangeControl}</div>
         <ChatCover conv={conv} a={a} rangeLabel={rangeLabel} />
       </div>
 

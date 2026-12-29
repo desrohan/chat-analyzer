@@ -141,7 +141,7 @@ export default function Dashboard({
 
   const rangeControl = (
     <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
-      <SelectTrigger className="h-8 w-[124px] rounded-lg border-white/[0.08] bg-[#111113] text-[13px] text-[#d4d4d8]">
+      <SelectTrigger className="h-10 w-[124px] rounded-[10px] md:h-8 md:rounded-lg border-white/[0.08] bg-[#111113] text-[13px] text-[#d4d4d8]">
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="border-white/[0.08] bg-[#18181b] text-[#fafafa]">
@@ -174,6 +174,7 @@ export default function Dashboard({
             conversations={conversations}
             currentId={conv.id}
             onSelect={setConvId}
+            onExport={() => void exportPdf()}
             onReset={onReset}
             onGuide={onOpenGuide}
           />
@@ -204,16 +205,30 @@ export default function Dashboard({
               disabled={exporting}
               title="Export PDF"
               aria-label="Export PDF"
-              className="flex h-8 items-center gap-2 rounded-lg border border-white/[0.08] px-2.5 text-[13px] text-[#d4d4d8] transition-colors hover:border-white/[0.16] hover:text-[#fafafa] disabled:opacity-60"
+              className="hidden h-8 items-center gap-2 rounded-lg border border-white/[0.08] px-2.5 text-[13px] text-[#d4d4d8] transition-colors hover:border-white/[0.16] hover:text-[#fafafa] disabled:opacity-60 md:flex"
             >
               {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} /> : <FileDown className="h-3.5 w-3.5" strokeWidth={1.75} />}
-              <span className="hidden sm:inline">{exporting ? 'Building' : 'Export'}</span>
+              {exporting ? 'Building' : 'Export'}
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1120px] px-4 pb-32 pt-10 sm:px-8 md:pb-24">
+      <main className="mx-auto max-w-[1120px] px-4 pb-32 pt-5 sm:px-8 md:pb-24 md:pt-10">
+        {/* phones: time range and the PDF download, full width under the app bar */}
+        {page !== 'ask' && (
+          <div className="mb-8 flex gap-2 md:hidden">
+            {showRange && <div className="shrink-0">{rangeControl}</div>}
+            <button
+              onClick={exportPdf}
+              disabled={exporting}
+              className="btn btn-secondary h-10 flex-1 justify-center !py-0 text-[13.5px] disabled:opacity-60"
+            >
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : <FileDown className="h-4 w-4" strokeWidth={1.75} />}
+              {exporting ? 'Building your PDF' : 'Download PDF report'}
+            </button>
+          </div>
+        )}
         {warnings.length > 0 && page === 'summary' && (
           <div className="mb-8 rounded-xl border border-[#b98a2e]/25 bg-[#b98a2e]/10 px-4 py-3 text-xs leading-relaxed text-[#e8c98a]">
             {warnings.map((w, i) => (
@@ -232,7 +247,6 @@ export default function Dashboard({
             hasReport={narrative != null}
             onOpenStats={(t) => go('stats', t)}
             onOpenReport={() => go('report')}
-            rangeControl={rangeControl}
           />
         )}
 
@@ -273,7 +287,7 @@ export default function Dashboard({
           </div>
         )}
 
-        {page === 'stats' && <StatsPage a={analysis} tab={tab} onTab={(t) => go('stats', t)} rangeControl={rangeControl} />}
+        {page === 'stats' && <StatsPage a={analysis} tab={tab} onTab={(t) => go('stats', t)} />}
       </main>
 
       {/* phone: bottom tab bar */}
