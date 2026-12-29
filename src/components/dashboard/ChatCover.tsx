@@ -46,7 +46,18 @@ function summary(a: Analysis): string {
   return parts.join(' ')
 }
 
-export function ChatCover({ conv, a, rangeLabel }: { conv: Conversation; a: Analysis; rangeLabel: string }) {
+export function ChatCover({
+  conv,
+  a,
+  rangeLabel,
+  children,
+}: {
+  conv: Conversation
+  a: Analysis
+  rangeLabel: string
+  /** rendered between the summary sentence and the key numbers (the Ask card) */
+  children?: React.ReactNode
+}) {
   const msgs = conv.messages
   const names = a.people.map((p) => p.name)
   const span = msgs.length ? `${monthYear(msgs[0].timestamp)} to ${monthYear(msgs[msgs.length - 1].timestamp)}` : ''
@@ -72,6 +83,8 @@ export function ChatCover({ conv, a, rangeLabel }: { conv: Conversation; a: Anal
         </div>
         <p className="mt-5 max-w-[62ch] text-pretty text-[17px] leading-relaxed text-[#c9c9d1]">{summary(a)}</p>
       </div>
+
+      {children}
 
       <div className="panel-grid grid-cols-2 lg:grid-cols-4">
         <StatCard label="Messages" value={fmtNum(a.totalMessages)} sub={`${a.messagesPerDay} per day on average`} />

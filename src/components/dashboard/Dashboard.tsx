@@ -137,6 +137,9 @@ export default function Dashboard({
   }
 
   const pages = PAGES.filter((p) => p.id !== 'ask' || askOn)
+  const [askSeen, setAskSeen] = useState(false)
+  if (page === 'ask' && !askSeen) setAskSeen(true)
+  const isNew = (id: Page) => id === 'ask' && !askSeen
   const showRange = page === 'summary' || page === 'stats'
 
   const rangeControl = (
@@ -185,6 +188,7 @@ export default function Dashboard({
             {pages.map((p) => (
               <button key={p.id} onClick={() => go(p.id)} data-active={page === p.id} className="tab">
                 {p.label}
+                {isNew(p.id) && <span className="new-dot" aria-label="New" />}
               </button>
             ))}
           </nav>
@@ -225,7 +229,7 @@ export default function Dashboard({
               className="btn btn-secondary h-10 flex-1 justify-center !py-0 text-[13.5px] disabled:opacity-60"
             >
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : <FileDown className="h-4 w-4" strokeWidth={1.75} />}
-              {exporting ? 'Building your PDF' : 'Download PDF report'}
+              <span className="whitespace-nowrap">{exporting ? 'Building PDF' : 'Download PDF'}</span>
             </button>
           </div>
         )}
@@ -297,7 +301,10 @@ export default function Dashboard({
       >
         {pages.map((p) => (
           <button key={p.id} onClick={() => go(p.id)} data-active={page === p.id} className="bottom-tab">
-            <p.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            <span className="relative">
+              <p.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              {isNew(p.id) && <span className="new-dot absolute -right-1 -top-0.5" aria-label="New" />}
+            </span>
             {p.label}
           </button>
         ))}

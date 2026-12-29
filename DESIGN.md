@@ -5,7 +5,7 @@ Refined dark. Precise, quiet, data-first, in the family of Linear, Raycast and V
 
 ## Structure
 The dashboard is an app with four destinations, not one long page. Each page has one job.
-- **Summary**: the chat at a glance. Cover (platform, date span, title, people, one plain summary sentence), key numbers, "What stands out" findings, a way into Ask and the Report, then Compatibility.
+- **Summary**: the chat at a glance. Cover (platform, date span, title, people, one plain summary sentence), then the Ask card (the headline feature: big input with rotating example questions, starter chips, and the live reading map), key numbers, "What stands out" findings, a way into Ask and the Report, then Compatibility.
 - **Ask**: a chat screen. Thread in the main column, composer pinned to the bottom. The Gift finder and Trip planner are ordinary starter questions: in the empty state's list and as chips above the composer, never a separate tool panel. A rail shows reading status on large screens; phones get a slim progress card. Stays mounted when hidden so reading continues and the thread survives page switches.
 - **Report**: the AI-written story, a calm reading page.
 - **Stats**: every chart, one topic at a time (Activity, Replies & effort, Words & emoji, Mood) behind a sticky topic switcher.
@@ -45,9 +45,12 @@ The dashboard is an app with four destinations, not one long page. Each page has
 - **Landing hero scene**: real demo messages arrive, become a heatmap and counted numbers, then an Ask answer floats in. Live data, never a screenshot.
 - **Feature bento**: every tile shows a small real visual computed from the demo chat.
 - **Findings**: plain sentences from computed numbers ("You start 57% of conversations"), each with a small visual.
-- **Memory map**: while Ask reads the chat, each square is a stretch of time tinted by who talked most, lighting up as it is read.
+- **Memory map**: reading starts as soon as the Summary loads (Ask runs in the background). While it reads the chat, each square is a stretch of time tinted by who talked most, lighting up as it is read.
 - **Command menu (⌘K)**: go to any page or Stats topic, switch chats, export, or type a question for Ask.
 - **Avatars**: an initial on a 15%-tint disc of the person's colour, overlapped in stacks.
+
+## Asking while reading
+- Questions are never blocked. Until reading finishes, answers use exact-word search and say so ("Keyword search only"). Once reading is done, those answers offer "Ask again with full search".
 
 ## Emoji
 - Emoji appear as user data (names, messages, emoji stats) and in one place of UI: the chat-type picker, where they label the relationship types.

@@ -21,6 +21,7 @@ import { AskError, askChat, type AskErrorKind } from '@/lib/ask/client'
 import type { AskAnswer } from '@/lib/ask/schema'
 import { track } from '@/lib/analytics'
 import { ReadingCard } from '@/components/dashboard/ask/ReadingCard'
+import { ReadingStrip } from '@/components/dashboard/ask/ReadingStrip'
 import { AnswerView } from '@/components/dashboard/ask/AnswerView'
 import {
   AlertDialog,
@@ -279,7 +280,9 @@ export function AskSection({
         {/* conversation */}
         <div className="min-w-0">
           {(status.phase === 'downloading' || status.phase === 'reading' || status.phase === 'saving' || status.phase === 'idle' || status.phase === 'error') && (
-            <MobileReading status={status} onStart={() => void index.build()} />
+            <div className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111113] p-4 lg:hidden">
+              <ReadingStrip index={index} status={status} people={people} cols={20} rows={5} onStart={() => void index.build()} />
+            </div>
           )}
 
           {turns.length === 0 ? (
@@ -314,6 +317,16 @@ export function AskSection({
                         <p className="text-[13px] text-[#f0a8a8]">{ERROR_TEXT[t.error ?? 'failed']}</p>
                         <button onClick={() => retry(t)} disabled={busy} className="btn btn-secondary !px-3 !py-1.5 text-xs">
                           <RotateCw className="h-3.5 w-3.5" strokeWidth={1.75} /> Try again
+                        </button>
+                      </div>
+                    )}
+                    {t.status === 'done' && t.answer && t.retrieval === 'keyword' && index.hasVectors && (
+                      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#8b7cf5]/25 bg-[#8b7cf5]/[0.07] px-4 py-3 text-[13px] text-[#d4d4d8]">
+                        <span className="min-w-0 flex-1">
+                          This answer used exact-word search only. Search by meaning is ready now and finds more.
+                        </span>
+                        <button onClick={() => request(t.req)} disabled={busy} className="btn btn-primary shrink-0 !px-3 !py-1.5 text-xs disabled:opacity-50">
+                          Ask again with full search
                         </button>
                       </div>
                     )}
@@ -424,47 +437,6 @@ export function AskSection({
         </AlertDialogContent>
       </AlertDialog>
     </section>
-  )
-}
-
-/** Phones: a slim progress card instead of the full memory map, so the questions stay in view. */
-function MobileReading({ status, onStart }: { status: IndexStatus; onStart: () => void }) {
-  const idle = status.phase === 'idle' || status.phase === 'error'
-  const pct =
-    status.phase === 'downloading'
-      ? status.modelTotal
-        ? Math.round((status.modelLoaded / status.modelTotal) * 100)
-        : 0
-      : Math.round((status.done / Math.max(1, status.total)) * 100)
-  const label =
-    status.phase === 'error'
-      ? 'Search by meaning could not start'
-      : status.phase === 'idle'
-        ? 'Search by meaning is off'
-        : status.phase === 'downloading'
-          ? 'Getting the reading model'
-          : status.phase === 'saving'
-            ? 'Saving on this device'
-            : 'Reading your chat'
-  return (
-    <div className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111113] p-4 lg:hidden">
-      <div className="flex items-center justify-between gap-3 text-[13px]">
-        <span className="font-medium text-[#fafafa]">{label}</span>
-        {idle ? (
-          <button onClick={onStart} className="btn btn-secondary !px-2.5 !py-1 text-[12px]">
-            {status.phase === 'error' ? 'Try again' : 'Start'}
-          </button>
-        ) : (
-          <span className="tnum text-[#a1a1aa]">{pct}%</span>
-        )}
-      </div>
-      {!idle && (
-        <div className="ask-bar mt-2.5">
-          <span style={{ width: `${pct}%` }} />
-        </div>
-      )}
-      <p className="mt-2 text-[12px] leading-relaxed text-[#71717a]">On your phone, nothing uploaded. You can ask already.</p>
-    </div>
   )
 }
 
