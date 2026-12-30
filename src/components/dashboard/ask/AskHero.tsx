@@ -70,8 +70,8 @@ export function AskHero({ conv, people }: { conv: Conversation; people: string[]
               />
               {/* the rotating example sits behind the empty field */}
               {!q && !focused && (
-                <span key={ex} aria-hidden className="line-swap pointer-events-none absolute inset-y-0 left-0 flex items-center truncate text-[15px] text-[#71717a]">
-                  {examples[ex]}
+                <span key={ex} aria-hidden className="line-swap pointer-events-none absolute inset-0 flex min-w-0 items-center pr-1">
+                  <span className="block min-w-0 truncate text-[15px] text-[#71717a]">{examples[ex]}</span>
                 </span>
               )}
             </div>
