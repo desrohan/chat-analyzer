@@ -7,7 +7,7 @@
 Consumers (16–35) analyzing their own Instagram/WhatsApp exports, often on a laptop in the evening, curious and a little anxious about what the data will say. Not data-literate: every chart needs a plain-language explanation.
 
 ## Product Purpose
-Turn raw chat exports into 30+ relationship analytics, fully client-side. Privacy is the core promise: nothing is uploaded, ever.
+Turn raw chat exports into 30+ relationship analytics, fully client-side. Privacy is the core promise: the analytics never leave the device, the AI features are opt-in and send only a small set of messages, and nothing is stored on our end.
 
 ## Brand & Tone
 - Confident, warm, plain-spoken. No marketing punch, no exclamation marks, no em dashes.

@@ -1,6 +1,6 @@
 # Chat Analyzer
 
-Privacy-first, client-side web app that turns Instagram and WhatsApp exports into 50+ relationship analytics — plus an optional AI-written narrative report ("The Report").
+Privacy-first, client-side web app that turns Instagram and WhatsApp exports into 30+ relationship analytics — plus an optional AI-written narrative report ("The Report").
 
 ## Develop
 

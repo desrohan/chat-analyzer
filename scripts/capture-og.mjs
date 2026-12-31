@@ -56,7 +56,7 @@ const html = `<!doctype html>
   </div>
   <div class="middle">
     <h1>See what your chats <em>really</em> say.</h1>
-    <div class="sub">50+ relationship analytics from your Instagram or WhatsApp export, computed entirely in your browser. Nothing is uploaded, ever.</div>
+    <div class="sub">30+ relationship analytics from your Instagram or WhatsApp export, computed entirely in your browser. Nothing is stored on our end.</div>
   </div>
   <div class="bottom">
     <div class="chip"><strong>Free</strong> analytics</div>
