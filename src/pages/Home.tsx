@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSession } from '@/lib/session'
+import { BrandMark } from '@/components/BrandMark'
 import { ArrowRight, BookOpen, EyeOff, HardDrive, Lock, Sparkles } from 'lucide-react'
 import { computeAnalysis } from '@/lib/metrics'
 import { computeInsights } from '@/lib/insights'
@@ -103,7 +104,7 @@ export default function Home() {
       <header className="sticky top-0 z-20 border-b border-white/[0.07] bg-[#09090b]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
           <div className="flex shrink-0 items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#8b7cf5]" />
+            <BrandMark size={24} />
             <span className="whitespace-nowrap text-sm font-bold tracking-tight text-[#fafafa]">Chat Analyzer</span>
           </div>
           <nav className="hidden items-center gap-6 text-[13px] text-[#80808b] md:flex">
@@ -304,7 +305,7 @@ export default function Home() {
       <footer className="relative z-[1] border-t border-white/[0.07]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-sm bg-[#8b7cf5]" />
+            <BrandMark size={18} />
             <span className="text-xs font-semibold text-[#a1a1ab]">Chat Analyzer</span>
           </div>
           <Link to="/privacy" className="text-xs text-[#63636e] transition-colors hover:text-[#f2f2f5]">

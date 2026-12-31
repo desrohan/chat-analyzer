@@ -152,7 +152,8 @@ class Report {
     this.doc.setFont('helvetica', 'normal')
     this.doc.setFontSize(8)
     this.doc.setTextColor(...hexToRgb(MUTED))
-    this.doc.text(this.footerNote, MARGIN, PAGE_H - 9)
+    if (brandIcon) this.doc.addImage(brandIcon, 'PNG', MARGIN, PAGE_H - 11.6, 3.6, 3.6)
+    this.doc.text(this.footerNote, brandIcon ? MARGIN + 5 : MARGIN, PAGE_H - 9)
     this.doc.text(`Page ${this.page}`, PAGE_W - MARGIN, PAGE_H - 9, { align: 'right' })
     this.doc.setDrawColor(...hexToRgb(FAINT))
     this.doc.setLineWidth(0.2)
@@ -678,6 +679,25 @@ function renderNarrativePages(r: Report, n: NarrativeReport, pColor: (name: stri
   r.footerNote = 'Generated locally by Chat Analyzer. Your data never left your device.'
 }
 
+/* ---- the app icon, drawn on the cover and in every footer ---- */
+let brandIcon: string | null = null
+
+/** Load the icon once before exporting (jsPDF needs it as a data URL, synchronously). */
+export async function loadPdfBrandIcon(): Promise<void> {
+  if (brandIcon) return
+  try {
+    const blob = await (await fetch('/icon-192.png')).blob()
+    brandIcon = await new Promise<string>((ok, fail) => {
+      const fr = new FileReader()
+      fr.onload = () => ok(String(fr.result))
+      fr.onerror = () => fail(fr.error)
+      fr.readAsDataURL(blob)
+    })
+  } catch {
+    brandIcon = null // the PDF is still made, just without the icon
+  }
+}
+
 export function generatePdfReport(opts: {
   a: Analysis
   insights: RelationshipInsights
@@ -697,7 +717,8 @@ export function generatePdfReport(opts: {
   r.doc.setFont('helvetica', 'bold')
   r.doc.setFontSize(10)
   r.doc.setTextColor(...hexToRgb(ACCENT))
-  r.doc.text('CHAT ANALYZER REPORT', MARGIN, 20)
+  if (brandIcon) r.doc.addImage(brandIcon, 'PNG', MARGIN, 12.2, 10, 10)
+  r.doc.text('CHAT ANALYZER REPORT', brandIcon ? MARGIN + 13 : MARGIN, 18.8)
   r.doc.setFontSize(22)
   r.doc.setTextColor(...hexToRgb(INK))
   r.doc.text(r.fit(conversationTitle, CONTENT_W), MARGIN, 34)

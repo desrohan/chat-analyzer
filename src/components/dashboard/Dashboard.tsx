@@ -13,7 +13,7 @@ import {
 import type { ChatContext, Conversation } from '@/types'
 import { computeAnalysis } from '@/lib/metrics'
 import { computeInsights } from '@/lib/insights'
-import { generatePdfReport } from '@/lib/pdf/report'
+import { generatePdfReport, loadPdfBrandIcon } from '@/lib/pdf/report'
 import { track } from '@/lib/analytics'
 import type { NarrativeReport } from '@/lib/llm/schema'
 import type { StatsTab } from '@/lib/findings'
@@ -25,6 +25,7 @@ import { SummaryPage } from '@/components/dashboard/SummaryPage'
 import { StatsPage } from '@/components/dashboard/StatsPage'
 import { STATS_TABS } from '@/lib/statsTabs'
 import { ChatSwitcher } from '@/components/dashboard/ChatSwitcher'
+import { BrandMark } from '@/components/BrandMark'
 import { AskSection, type AskTurnState } from '@/components/dashboard/ask/AskSection'
 
 const DAY = 86_400_000
@@ -122,6 +123,7 @@ export default function Dashboard({
     try {
       // let the button paint its loading state before the synchronous build
       await new Promise((res) => setTimeout(res, 50))
+      await loadPdfBrandIcon()
       generatePdfReport({
         a: analysis,
         insights,
@@ -166,10 +168,12 @@ export default function Dashboard({
             onClick={onReset}
             title="New analysis"
             aria-label="New analysis"
-            className="group flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] text-[#a1a1aa] transition-colors hover:border-white/[0.16] hover:text-[#fafafa]"
+            className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#fafafa]"
           >
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#8b7cf5] group-hover:hidden" />
-            <Plus className="hidden h-4 w-4 group-hover:block" strokeWidth={1.75} />
+            <BrandMark size={28} className="transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0" />
+            <span className="absolute inset-0 hidden items-center justify-center rounded-lg border border-white/[0.16] bg-[#18181b] group-hover:flex group-focus-visible:flex">
+              <Plus className="h-4 w-4" strokeWidth={1.75} />
+            </span>
           </button>
 
           {/* chat switcher: also holds New analysis and the export guide */}
