@@ -1,12 +1,15 @@
 // One-off: render the branded OG/Twitter share card (1200x630) to public/og-image.png.
-// Uses the app's design tokens (see DESIGN.md): #0b0b0f base, iris #8b7cf5 accent, Outfit Variable.
+// Uses the app's design tokens (see DESIGN.md): #09090b base, iris #8b7cf5 accent, Geist Variable,
+// and the app icon (public/icon.svg).
+// Run: node scripts/capture-og.mjs   (CHROMIUM_PATH=/path/to/chrome to use a specific browser)
 import { chromium } from 'playwright'
-import { homedir } from 'os'
+import { readFileSync } from 'fs'
 import { join } from 'path'
-import { pathToFileURL } from 'url'
 
-const fontPath = join(process.cwd(), 'node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2')
-const fontUrl = pathToFileURL(fontPath).href
+const fontPath = join(process.cwd(), 'node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')
+const iconUri = `data:image/svg+xml;base64,${readFileSync('public/icon.svg').toString('base64')}`
+// embedded, because a page set with setContent cannot load file:// fonts
+const fontUrl = `data:font/woff2;base64,${readFileSync(fontPath).toString('base64')}`
 
 const html = `<!doctype html>
 <html>
@@ -14,24 +17,21 @@ const html = `<!doctype html>
 <meta charset="utf-8" />
 <style>
   @font-face {
-    font-family: 'Outfit Variable';
+    font-family: 'Geist Variable';
     src: url('${fontUrl}') format('woff2');
     font-weight: 100 900;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     width: 1200px; height: 630px;
-    background: #0b0b0f;
-    font-family: 'Outfit Variable', sans-serif;
+    background: #09090b;
+    font-family: 'Geist Variable', sans-serif;
     color: #f2f2f5;
     display: flex; flex-direction: column; justify-content: space-between;
     padding: 72px 80px 64px;
   }
   .top { display: flex; align-items: center; gap: 16px; }
-  .mark {
-    width: 40px; height: 40px; border-radius: 10px;
-    background: #8b7cf5;
-  }
+  .mark { width: 52px; height: 52px; display: block; }
   .wordmark { font-size: 26px; font-weight: 600; letter-spacing: 0.01em; }
   .wordmark span { color: #a1a1ab; font-weight: 400; }
   .middle { max-width: 880px; }
@@ -42,7 +42,7 @@ const html = `<!doctype html>
   .chip {
     font-size: 20px; color: #a1a1ab;
     border: 1px solid #2a2a33; border-radius: 999px;
-    padding: 10px 22px; background: #121218;
+    padding: 10px 22px; background: #111113;
   }
   .chip strong { color: #f2f2f5; font-weight: 550; }
   .dots { margin-left: auto; display: flex; gap: 10px; }
@@ -51,7 +51,7 @@ const html = `<!doctype html>
 </head>
 <body>
   <div class="top">
-    <div class="mark"></div>
+    <img class="mark" src="${iconUri}" alt="" />
     <div class="wordmark">Chat Analyzer <span>/ private by design</span></div>
   </div>
   <div class="middle">
@@ -73,14 +73,13 @@ const html = `<!doctype html>
 </body>
 </html>`
 
-const exe = join(
-  homedir(),
-  'Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell',
-)
-const browser = await chromium.launch({ executablePath: exe })
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
 await page.setContent(html, { waitUntil: 'load' })
 await page.evaluate(() => document.fonts.ready)
+const fontOk = await page.evaluate(() => document.fonts.check("600 26px 'Geist Variable'"))
+if (!fontOk) throw new Error('Geist did not load; refusing to save a share card in a fallback font')
+await page.waitForFunction(() => document.images[0]?.complete)
 await page.waitForTimeout(300)
 await page.screenshot({ path: 'public/og-image.png' })
 await browser.close()

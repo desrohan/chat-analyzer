@@ -52,6 +52,10 @@ The dashboard is an app with four destinations, not one long page. Each page has
 ## Asking while reading
 - Questions are never blocked. Until reading finishes, answers use exact-word search and say so ("Keyword search only"). Once reading is done, those answers offer "Ask again with full search".
 
+## App icon
+- `public/icon.svg` (option B4: indigo squircle, white "you" bubble with three stat bars, amber "them" bubble, AI sparkle). PNG sizes come from `node scripts/render-icons.mjs`; the share card from `node scripts/capture-og.mjs`.
+- The icon is a brand mark and the one place gradients are allowed. The UI itself stays gradient-free.
+
 ## Emoji
 - Emoji appear as user data (names, messages, emoji stats) and in one place of UI: the chat-type picker, where they label the relationship types.
 
